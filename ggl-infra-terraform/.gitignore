@@ -15,6 +15,11 @@ override.tf.json
 *.tfvars.json
 !example.tfvars
 
+# Allow tracking environment tfvars in ggl-infra-terraform/environments/
+!environments/*.tfvars
+!environments/prod_gke.tfvars
+!environments/staging_gke.tfvars
+
 # OS generated files
 .DS_Store
 .DS_Store?

@@ -1,0 +1,17 @@
+# Root Git Ignore for enterprise-devops-platform
+
+# Terraform state & cache
+.terraform/
+*.tfstate
+*.tfstate.*
+.terraform.lock.hcl
+
+# OS & IDE Files
+.DS_Store
+.idea/
+.vscode/
+
+# Allow tracking environment tfvars in ggl-infra-terraform/environments/
+!ggl-infra-terraform/environments/*.tfvars
+!ggl-infra-terraform/environments/prod_gke.tfvars
+!ggl-infra-terraform/environments/staging_gke.tfvars
