@@ -1,0 +1,26 @@
+# NFS Zone Affinity & Node Selector Overrides
+nodeSelector:
+  cloud.google.com/gke-nodepool: prod-apps-pool
+  topology.kubernetes.io/zone: us-central1-a
+
+affinity:
+  nodeAffinity:
+    requiredDuringSchedulingIgnoredDuringExecution:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: topology.kubernetes.io/zone
+              operator: In
+              values:
+                - us-central1-a
+                - us-central1-b
+
+tolerations:
+  - key: "workload"
+    operator: "Equal"
+    value: "high-cpu"
+    effect: "NoSchedule"
+
+nfsVolume:
+  server: "10.100.20.10"
+  path: "/exports/shared-data"
+  mountPath: "/mnt/nfs/shared"

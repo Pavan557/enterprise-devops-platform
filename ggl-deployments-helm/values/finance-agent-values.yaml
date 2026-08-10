@@ -1,0 +1,39 @@
+# Deployment Values for New AI Agent: finance-agent
+serviceAccount:
+  name: k8s-sa-finance-agent
+
+image:
+  repository: gcr.io/ggl-devops-prod/finance-agent
+  tag: "v1.0.0"
+
+service:
+  port: 8080
+
+ingress:
+  enabled: true
+  host: finance-agent.ai.internal.ggl.cloud
+
+replicaCount: 3
+
+resources:
+  requests:
+    cpu: 1000m
+    memory: 2Gi
+  limits:
+    cpu: 4000m
+    memory: 8Gi
+
+hpa:
+  enabled: true
+  minReplicas: 3
+  maxReplicas: 15
+  targetCPUUtilization: 70
+
+# AI Agent Specific Configurations
+agentConfig:
+  framework: "LangGraph"
+  defaultModel: "gpt-4o"
+  fallbackModel: "gpt-4o-mini"
+  enablePgVectorStore: true
+  enableMcpTools: true
+  enableSentryTracing: true

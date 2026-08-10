@@ -1,0 +1,7 @@
+account_id: sa-vector-ingestion
+display_name: "GCP Service Account for Vector Ingestion Engine"
+description: "Used by vector-ingestion-service for document parsing and pgvector embeddings"
+roles:
+  - roles/storage.objectAdmin
+  - roles/cloudsql.client
+  - roles/pubsub.publisher

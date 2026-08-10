@@ -1,0 +1,28 @@
+service:
+  name: nemo-guardrails-service
+  identifier: nemo_guardrails_service
+  projectIdentifier: ggl_platform
+  orgIdentifier: default
+  serviceDefinition:
+    type: Kubernetes
+    spec:
+      manifests:
+        - manifest:
+            identifier: nemo_guardrails_helm_manifest
+            type: HelmChart
+            spec:
+              store:
+                type: Git
+                spec:
+                  connectorRef: account.git_connector
+                  gitFetchType: Branch
+                  repoName: ggl-deployments-helm
+                  branch: main
+                  folderPath: "charts/standard-microservice-app"
+              subPath: ""
+              skipResourceVersioning: false
+              helmVersion: V3
+              valueFiles:
+                - "values/common_values.yaml"
+                - "values/nemo-guardrails-values.yaml"
+                - "values/deployment_values.yaml"

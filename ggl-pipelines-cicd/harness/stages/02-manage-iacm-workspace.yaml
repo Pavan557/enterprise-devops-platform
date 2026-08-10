@@ -1,0 +1,14 @@
+stage:
+  name: Manage IACM Workspace
+  identifier: manage_iacm_workspace
+  type: IACMWorkspace
+  spec:
+    workspace:
+      name: "<+pipeline.variables.ENV>_<+pipeline.variables.COMPONENT>_workspace"
+      terraformVersion: "1.5.7"
+      repository: "ggl-infra-terraform"
+      branch: "main"
+      path: "<+pipeline.variables.COMPONENT_PATH>"
+      connectorRef: "account.gcp_oidc_connector"
+      variableFiles:
+        - "ggl-infra-terraform/environments/<+pipeline.variables.ENV>_gke.tfvars"

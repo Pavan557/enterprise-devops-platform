@@ -1,0 +1,4 @@
+.DS_Store
+*.log
+.harness/
+environments/*.secret.tfvars

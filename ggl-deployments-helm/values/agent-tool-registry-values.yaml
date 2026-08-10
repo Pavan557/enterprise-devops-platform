@@ -1,0 +1,29 @@
+# Service Specific Values for agent-tool-registry-service (MCP Tool Server Registry)
+serviceAccount:
+  name: k8s-sa-agent-tool-registry
+
+image:
+  repository: gcr.io/ggl-devops-prod/agent-tool-registry
+  tag: "v1.2.0-mcp"
+
+service:
+  port: 8080
+
+replicaCount: 3
+
+resources:
+  requests:
+    cpu: 500m
+    memory: 1Gi
+  limits:
+    cpu: 2000m
+    memory: 4Gi
+
+mcpConfig:
+  protocolVersion: "2024-11-05"
+  supportedTransports: ["SSE", "STDIO"]
+  registeredToolCategories:
+    - "database_query_tools"
+    - "jira_github_integrations"
+    - "salesforce_sap_connectors"
+    - "custom_python_executors"

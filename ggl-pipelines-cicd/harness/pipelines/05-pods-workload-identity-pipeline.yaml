@@ -1,0 +1,25 @@
+pipeline:
+  name: 05 Pods Workload Identity Pipeline
+  identifier: pipeline_05_pods_workload_identity
+  projectIdentifier: ggl_platform
+  orgIdentifier: default
+  variables:
+    - name: ENV
+      type: String
+      value: prod
+    - name: COMPONENT
+      type: String
+      value: pods-workload-identity
+    - name: COMPONENT_PATH
+      type: String
+      value: workload_identity
+    - name: TF_ACTION
+      type: String
+      value: apply
+    - name: VAULT_SERVER
+      type: String
+      value: https://vault.ai.internal.ggl.cloud:8200
+  stages:
+    - stageRef: harness/stages/01-pre-setup-vault.yaml
+    - stageRef: harness/stages/02-manage-iacm-workspace.yaml
+    - stageRef: harness/stages/03-tf-execution.yaml

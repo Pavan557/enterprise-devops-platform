@@ -1,0 +1,28 @@
+service:
+  name: agent-tool-registry-service
+  identifier: agent_tool_registry_service
+  projectIdentifier: ggl_platform
+  orgIdentifier: default
+  serviceDefinition:
+    type: Kubernetes
+    spec:
+      manifests:
+        - manifest:
+            identifier: agent_tool_registry_helm_manifest
+            type: HelmChart
+            spec:
+              store:
+                type: Git
+                spec:
+                  connectorRef: account.git_connector
+                  gitFetchType: Branch
+                  repoName: ggl-deployments-helm
+                  branch: main
+                  folderPath: "charts/standard-microservice-app"
+              subPath: ""
+              skipResourceVersioning: false
+              helmVersion: V3
+              valueFiles:
+                - "values/common_values.yaml"
+                - "values/agent-tool-registry-values.yaml"
+                - "values/deployment_values.yaml"

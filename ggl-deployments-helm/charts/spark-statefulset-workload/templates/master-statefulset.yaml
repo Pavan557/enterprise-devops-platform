@@ -1,0 +1,41 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ .Release.Name }}-spark-master
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app: spark-master
+    release: {{ .Release.Name }}
+spec:
+  serviceName: {{ .Release.Name }}-spark-headless
+  replicas: {{ .Values.master.replicas }}
+  selector:
+    matchLabels:
+      app: spark-master
+  template:
+    metadata:
+      labels:
+        app: spark-master
+    spec:
+      serviceAccountName: k8s-sa-spark-master
+      containers:
+        - name: spark-master
+          image: "{{ .Values.master.image.repository }}:{{ .Values.master.image.tag }}"
+          ports:
+            - name: master-port
+              containerPort: {{ .Values.clusterPorts.masterPort }}
+            - name: webui
+              containerPort: {{ .Values.clusterPorts.webUiPort }}
+          resources:
+            {{- toYaml .Values.master.resources | nindent 12 }}
+          volumeMounts:
+            - name: spark-data
+              mountPath: /opt/spark/data
+  volumeClaimTemplates:
+    - metadata:
+        name: spark-data
+      spec:
+        accessModes: [ "ReadWriteOnce" ]
+        resources:
+          requests:
+            storage: {{ .Values.persistence.size }}

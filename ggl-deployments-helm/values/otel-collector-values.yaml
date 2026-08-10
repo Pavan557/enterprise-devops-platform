@@ -1,0 +1,43 @@
+# Service Specific Values for otel-collector-service
+serviceAccount:
+  name: k8s-sa-otel-collector
+
+image:
+  repository: gcr.io/ggl-devops-prod/otel-collector-contrib
+  tag: "0.95.0"
+
+service:
+  type: ClusterIP
+  grpcPort: 4317
+  httpPort: 4318
+
+replicaCount: 3
+
+config:
+  receivers:
+    otlp:
+      protocols:
+        grpc:
+          endpoint: 0.0.0.0:4317
+        http:
+          endpoint: 0.0.0.0:4318
+  processors:
+    batch:
+      timeout: 1s
+      send_batch_size: 256
+  exporters:
+    sentry:
+      dsn: "https://aiPlatformKey@sentry.ggl.cloud/450912"
+      environment: "production"
+    prometheus:
+      endpoint: "0.0.0.0:8889"
+  service:
+    pipelines:
+      traces:
+        receivers: [otlp]
+        processors: [batch]
+        exporters: [sentry]
+      metrics:
+        receivers: [otlp]
+        processors: [batch]
+        exporters: [prometheus]

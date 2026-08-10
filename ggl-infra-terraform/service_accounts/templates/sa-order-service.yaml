@@ -1,0 +1,7 @@
+account_id: sa-order-service
+display_name: "GCP Service Account for Order Microservice"
+description: "Used by order-service pod via Workload Identity"
+roles:
+  - roles/pubsub.publisher
+  - roles/pubsub.subscriber
+  - roles/datastore.user

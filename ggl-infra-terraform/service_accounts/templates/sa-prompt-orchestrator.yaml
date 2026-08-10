@@ -1,0 +1,7 @@
+account_id: sa-prompt-orchestrator
+display_name: "GCP Service Account for Agentic Prompt Orchestrator"
+description: "Used by prompt-orchestrator-service for Agentic tool calling & state management"
+roles:
+  - roles/cloudsql.client
+  - roles/pubsub.subscriber
+  - roles/pubsub.publisher

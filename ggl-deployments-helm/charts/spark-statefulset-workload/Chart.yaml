@@ -1,0 +1,10 @@
+apiVersion: v2
+name: spark-statefulset-workload
+description: StatefulSet-based master/worker cluster topology chart for Spark workloads
+type: application
+version: 2.0.1
+appVersion: "3.4.1"
+dependencies:
+  - name: platform-base-library
+    version: 1.0.0
+    repository: file://../platform-base-library

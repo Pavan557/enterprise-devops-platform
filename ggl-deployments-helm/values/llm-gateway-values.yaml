@@ -1,0 +1,69 @@
+# Service Specific Values for llm-gateway-service (Multi-LLM Gateway & Circuit Breaker)
+serviceAccount:
+  name: k8s-sa-llm-gateway
+
+image:
+  repository: jfrog.internal.ggl.cloud/docker-registry/llm-gateway-service
+  tag: "v1.4.0-ai"
+
+imagePullSecrets:
+  - name: "jfrog-docker-secret"
+
+service:
+  port: 8080
+
+ingress:
+  enabled: true
+  host: gateway.ai.internal.ggl.cloud
+
+replicaCount: 5
+
+resources:
+  requests:
+    cpu: 1000m
+    memory: 2Gi
+  limits:
+    cpu: 4000m
+    memory: 8Gi
+
+hpa:
+  enabled: true
+  minReplicas: 5
+  maxReplicas: 30
+  targetCPUUtilization: 70
+
+# Multi-LLM Provider Hierarchy & Circuit Breaker Configurations
+multiLlmResilience:
+  enabled: true
+  
+  # Provider Order of Fallback
+  routingHierarchy:
+    - provider: "openai"
+      model: "gpt-4o"
+      priority: 1
+      timeoutMs: 5000
+    - provider: "anthropic"
+      model: "claude-3-5-sonnet"
+      priority: 2
+      timeoutMs: 5000
+    - provider: "google"
+      model: "gemini-1.5-pro"
+      priority: 3
+      timeoutMs: 5000
+    - provider: "local_vllm"
+      model: "llama-3.1-70b"
+      endpoint: "http://vllm-service.prod-apps.svc:8000/v1"
+      priority: 4
+      timeoutMs: 8000
+
+  # Circuit Breaker Rules
+  circuitBreaker:
+    consecutiveErrorThreshold: 3    # Trip breaker after 3 consecutive 5xx errors or timeouts
+    resetTimeoutSeconds: 60         # Try probing primary provider after 60s
+    halfOpenMaxProbes: 2            # Test 2 probes before full reset
+
+features:
+  enableGuardrailsInspection: true
+  enableTokenMetering: true
+  enableSentryTracing: true
+  enableVaultSecretRotation: true

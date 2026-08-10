@@ -1,0 +1,25 @@
+{{- if .Values.ssl.enabled -}}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "platform-base-library.fullname" . }}-ssl-converter
+  namespace: {{ .Release.Namespace }}
+data:
+  convert-certs.sh: |
+    #!/bin/sh
+    set -e
+    echo "Starting SSL Certificate Conversion (PEM -> PKCS8 / JKS / P12)..."
+    
+    mkdir -p /etc/ssl/output
+    
+    # 1. Convert PEM RSA Private Key to PKCS8
+    openssl pkcs8 -topk8 -inform PEM -outform DER -in /etc/ssl/pem/tls.key -out /etc/ssl/output/keystore.pkcs8 -nocrypt
+    
+    # 2. Bundle PEM to PKCS12 (.p12)
+    openssl pkcs12 -export -in /etc/ssl/pem/tls.crt -inkey /etc/ssl/pem/tls.key -out /etc/ssl/output/keystore.p12 -name app-cert -passout pass:{{ .Values.ssl.password | default "changeit" }}
+    
+    # 3. Create Java KeyStore (JKS) using keytool
+    keytool -importkeystore -srckeystore /etc/ssl/output/keystore.p12 -srcstoretype PKCS12 -srcstorepass {{ .Values.ssl.password | default "changeit" }} -destkeystore /etc/ssl/output/keystore.jks -deststoretype JKS -deststorepass {{ .Values.ssl.password | default "changeit" }} -noprompt
+    
+    echo "SSL Certificate Conversion Complete!"
+{{- end -}}

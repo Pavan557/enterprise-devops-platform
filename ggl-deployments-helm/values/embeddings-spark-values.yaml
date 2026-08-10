@@ -1,0 +1,22 @@
+# Workload Values for Spark Batch Vector Embeddings Indexer Cluster
+master:
+  replicas: 1
+  image:
+    repository: gcr.io/ggl-devops-prod/spark-embeddings-indexer
+    tag: "v3.4.1-vector"
+
+worker:
+  replicas: 8
+  image:
+    repository: gcr.io/ggl-devops-prod/spark-embeddings-indexer
+    tag: "v3.4.1-vector"
+
+persistence:
+  enabled: true
+  size: "200Gi"
+
+sparkConfig:
+  executorMemory: "8g"
+  driverMemory: "4g"
+  vectorDimensions: 1536
+  batchChunkSize: 1000

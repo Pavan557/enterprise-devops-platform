@@ -1,0 +1,34 @@
+master:
+  replicas: 1
+  image:
+    repository: gcr.io/ggl-devops-prod/spark-master
+    tag: "3.4.1"
+  resources:
+    requests:
+      cpu: "1000m"
+      memory: "2Gi"
+    limits:
+      cpu: "2000m"
+      memory: "4Gi"
+
+worker:
+  replicas: 3
+  image:
+    repository: gcr.io/ggl-devops-prod/spark-worker
+    tag: "3.4.1"
+  resources:
+    requests:
+      cpu: "2000m"
+      memory: "4Gi"
+    limits:
+      cpu: "4000m"
+      memory: "8Gi"
+
+clusterPorts:
+  masterPort: 7077
+  webUiPort: 8080
+  workerWebUiPort: 8081
+
+persistence:
+  enabled: true
+  size: "50Gi"

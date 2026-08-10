@@ -1,0 +1,27 @@
+stage:
+  name: Pre-Setup & Vault Authentication
+  identifier: pre_setup_vault
+  type: Custom
+  spec:
+    execution:
+      steps:
+        - step:
+            type: ShellScript
+            name: Authenticate Vault via AppRole
+            identifier: vault_approle_auth
+            spec:
+              shell: Bash
+              command: |
+                echo "Authenticating with Vault server at <+pipeline.variables.VAULT_SERVER>..."
+                VAULT_LOGIN_RESPONSE=$(curl -s --request POST \
+                  --data '{"role_id": "<+secrets.getValue("VAULT_ROLE_ID")>", "secret_id": "<+secrets.getValue("VAULT_SECRET_ID")>"}' \
+                  <+pipeline.variables.VAULT_SERVER>/v1/auth/approle/login)
+
+                VAULT_TOKEN=$(echo $VAULT_LOGIN_RESPONSE | jq -r '.auth.client_token')
+                echo "Vault Token acquired successfully."
+
+                # Resolve environment specific cluster_id_v
+                CLUSTER_ID_V=$(curl -s -H "X-Vault-Token: $VAULT_TOKEN" \
+                  <+pipeline.variables.VAULT_SERVER>/v1/secret/data/ggl/<+pipeline.variables.ENV>/cluster | jq -r '.data.data.cluster_id_v')
+
+                echo "cluster_id_v=$CLUSTER_ID_V" >> $HARNESS_OUTPUT_PATH

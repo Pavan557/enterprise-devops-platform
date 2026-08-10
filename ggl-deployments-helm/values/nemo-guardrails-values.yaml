@@ -1,0 +1,33 @@
+# Service Specific Values for nemo-guardrails-service (Security Proxy)
+serviceAccount:
+  name: k8s-sa-nemo-guardrails
+
+image:
+  repository: gcr.io/ggl-devops-prod/nemo-guardrails-proxy
+  tag: "v0.8.0-safety"
+
+service:
+  port: 8000
+
+replicaCount: 4
+
+resources:
+  requests:
+    cpu: 1000m
+    memory: 2Gi
+  limits:
+    cpu: 4000m
+    memory: 8Gi
+
+hpa:
+  enabled: true
+  minReplicas: 4
+  maxReplicas: 20
+  targetCPUUtilization: 65
+
+guardrailRules:
+  promptInjectionFilter: true
+  jailbreakFilter: true
+  piiRedactionMasking: true
+  topicModestyEnforcement: true
+  outputFactChecking: true

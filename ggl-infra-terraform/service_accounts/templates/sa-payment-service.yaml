@@ -1,0 +1,7 @@
+account_id: sa-payment-service
+display_name: "GCP Service Account for Payment Microservice"
+description: "Used by payment-service pod via Workload Identity"
+roles:
+  - roles/cloudsql.client
+  - roles/storage.objectAdmin
+  - roles/secretmanager.secretAccessor

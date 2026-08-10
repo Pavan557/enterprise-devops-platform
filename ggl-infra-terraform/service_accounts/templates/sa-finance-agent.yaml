@@ -1,0 +1,7 @@
+account_id: sa-finance-agent
+display_name: "GCP Service Account for Finance Analytics AI Agent"
+description: "Used by finance-agent pod via Workload Identity to access BigQuery, Cloud SQL pgvector, and Vault secrets"
+roles:
+  - roles/cloudsql.client
+  - roles/bigquery.dataViewer
+  - roles/secretmanager.secretAccessor

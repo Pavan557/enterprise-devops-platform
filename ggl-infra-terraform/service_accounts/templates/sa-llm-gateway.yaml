@@ -1,0 +1,7 @@
+account_id: sa-llm-gateway
+display_name: "GCP Service Account for LLM Gateway & Guardrails"
+description: "Used by llm-gateway-service for API key routing, Vertex AI, and Guardrails"
+roles:
+  - roles/aiplatform.user
+  - roles/secretmanager.secretAccessor
+  - roles/pubsub.publisher

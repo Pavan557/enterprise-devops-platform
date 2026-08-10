@@ -1,0 +1,7 @@
+account_id: sa-otel-collector
+display_name: "GCP Service Account for OpenTelemetry Collector"
+description: "Used by otel-collector-service for central telemetry collection and exporting error traces to Sentry & Prometheus metrics"
+roles:
+  - roles/monitoring.metricWriter
+  - roles/logging.logWriter
+  - roles/cloudtrace.agent

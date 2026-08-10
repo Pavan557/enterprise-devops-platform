@@ -1,0 +1,21 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}-spark-headless
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app: spark-cluster
+spec:
+  clusterIP: None
+  ports:
+    - name: master-port
+      port: {{ .Values.clusterPorts.masterPort }}
+      targetPort: master-port
+    - name: webui
+      port: {{ .Values.clusterPorts.webUiPort }}
+      targetPort: webui
+    - name: worker-webui
+      port: {{ .Values.clusterPorts.workerWebUiPort }}
+      targetPort: worker-webui
+  selector:
+    release: {{ .Release.Name }}

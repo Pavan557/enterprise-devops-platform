@@ -1,0 +1,28 @@
+# Service Specific Values for langsmith-observability-service
+serviceAccount:
+  name: k8s-sa-langsmith-observability
+
+image:
+  repository: gcr.io/ggl-devops-prod/langsmith-agent-exporter
+  tag: "v0.4.2"
+
+service:
+  port: 8080
+
+replicaCount: 2
+
+resources:
+  requests:
+    cpu: 500m
+    memory: 1Gi
+  limits:
+    cpu: 2000m
+    memory: 4Gi
+
+langsmithConfig:
+  endpoint: "https://api.smith.langchain.com"
+  project: "ggl-genai-production"
+  sampleRate: 1.0
+  trackRAGPrecision: true
+  trackHallucinations: true
+  trackTokenCosts: true

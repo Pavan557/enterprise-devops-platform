@@ -1,0 +1,6 @@
+account_id: sa-agent-tool-registry
+display_name: "GCP Service Account for MCP Agent Tool Registry"
+description: "Used by agent-tool-registry-service to manage and expose Model Context Protocol (MCP) tool definitions to Agentic Orchestrator"
+roles:
+  - roles/cloudsql.client
+  - roles/secretmanager.secretAccessor

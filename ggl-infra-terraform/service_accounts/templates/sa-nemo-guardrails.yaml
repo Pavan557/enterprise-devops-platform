@@ -1,0 +1,6 @@
+account_id: sa-nemo-guardrails
+display_name: "GCP Service Account for NeMo Guardrails Safety Proxy"
+description: "Used by nemo-guardrails-service to inspect prompts for jailbreak attempts, toxic input & PII leaks before reaching LLM Gateway"
+roles:
+  - roles/secretmanager.secretAccessor
+  - roles/pubsub.publisher

@@ -1,0 +1,7 @@
+account_id: sa-langsmith-observability
+display_name: "GCP Service Account for LangSmith GenAI Observability"
+description: "Used by langsmith-observability-service for deep LLM prompt/response tracing, RAG relevance evaluation & token cost analytics"
+roles:
+  - roles/cloudsql.client
+  - roles/secretmanager.secretAccessor
+  - roles/pubsub.subscriber

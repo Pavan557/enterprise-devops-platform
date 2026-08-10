@@ -1,0 +1,30 @@
+# Service Specific Values for prompt-orchestrator-service (Agentic AI Engine)
+serviceAccount:
+  name: k8s-sa-prompt-orchestrator
+
+image:
+  repository: gcr.io/ggl-devops-prod/prompt-orchestrator-service
+  tag: "v2.1.0-agentic"
+
+service:
+  port: 8080
+
+ingress:
+  enabled: true
+  host: orchestrator.ai.internal.ggl.cloud
+
+replicaCount: 3
+
+resources:
+  requests:
+    cpu: 1000m
+    memory: 4Gi
+  limits:
+    cpu: 4000m
+    memory: 12Gi
+
+features:
+  enableAgenticToolCalling: true
+  enableKafkaEventStreaming: true
+  enablePgVectorStore: true
+  enableSentryTracing: true

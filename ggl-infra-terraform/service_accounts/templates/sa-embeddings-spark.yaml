@@ -1,0 +1,7 @@
+account_id: sa-embeddings-spark
+display_name: "GCP Service Account for Spark Bulk Embedding Cluster"
+description: "Used by Spark StatefulSet master/worker pods for batch vector embedding generation"
+roles:
+  - roles/storage.objectAdmin
+  - roles/cloudsql.client
+  - roles/bigquery.admin

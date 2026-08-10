@@ -1,0 +1,42 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ .Release.Name }}-spark-worker
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app: spark-worker
+    release: {{ .Release.Name }}
+spec:
+  serviceName: {{ .Release.Name }}-spark-headless
+  replicas: {{ .Values.worker.replicas }}
+  selector:
+    matchLabels:
+      app: spark-worker
+  template:
+    metadata:
+      labels:
+        app: spark-worker
+    spec:
+      serviceAccountName: k8s-sa-spark-worker
+      containers:
+        - name: spark-worker
+          image: "{{ .Values.worker.image.repository }}:{{ .Values.worker.image.tag }}"
+          env:
+            - name: SPARK_MASTER_URL
+              value: "spark://{{ .Release.Name }}-spark-master-0.{{ .Release.Name }}-spark-headless.{{ .Release.Namespace }}.svc.cluster.local:7077"
+          ports:
+            - name: worker-webui
+              containerPort: {{ .Values.clusterPorts.workerWebUiPort }}
+          resources:
+            {{- toYaml .Values.worker.resources | nindent 12 }}
+          volumeMounts:
+            - name: spark-worker-data
+              mountPath: /opt/spark/work
+  volumeClaimTemplates:
+    - metadata:
+        name: spark-worker-data
+      spec:
+        accessModes: [ "ReadWriteOnce" ]
+        resources:
+          requests:
+            storage: {{ .Values.persistence.size }}

@@ -1,0 +1,6 @@
+apiVersion: v2
+name: platform-base-library
+description: A Helm library chart providing shared base templates for microservices, HPAs, Ingresses, and StatefulSets
+type: library
+version: 1.0.0
+appVersion: "1.0.0"

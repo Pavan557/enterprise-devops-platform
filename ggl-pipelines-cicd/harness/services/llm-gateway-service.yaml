@@ -1,0 +1,28 @@
+service:
+  name: llm-gateway-service
+  identifier: llm_gateway_service
+  projectIdentifier: ggl_platform
+  orgIdentifier: default
+  serviceDefinition:
+    type: Kubernetes
+    spec:
+      manifests:
+        - manifest:
+            identifier: llm_gateway_helm_manifest
+            type: HelmChart
+            spec:
+              store:
+                type: Git
+                spec:
+                  connectorRef: account.git_connector
+                  gitFetchType: Branch
+                  repoName: ggl-deployments-helm
+                  branch: main
+                  folderPath: "charts/standard-microservice-app"
+              subPath: ""
+              skipResourceVersioning: false
+              helmVersion: V3
+              valueFiles:
+                - "values/common_values.yaml"
+                - "values/llm-gateway-values.yaml"
+                - "values/deployment_values.yaml"

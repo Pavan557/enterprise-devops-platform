@@ -1,0 +1,28 @@
+service:
+  name: otel-collector-service
+  identifier: otel_collector_service
+  projectIdentifier: ggl_platform
+  orgIdentifier: default
+  serviceDefinition:
+    type: Kubernetes
+    spec:
+      manifests:
+        - manifest:
+            identifier: otel_collector_helm_manifest
+            type: HelmChart
+            spec:
+              store:
+                type: Git
+                spec:
+                  connectorRef: account.git_connector
+                  gitFetchType: Branch
+                  repoName: ggl-deployments-helm
+                  branch: main
+                  folderPath: "charts/standard-microservice-app"
+              subPath: ""
+              skipResourceVersioning: false
+              helmVersion: V3
+              valueFiles:
+                - "values/common_values.yaml"
+                - "values/otel-collector-values.yaml"
+                - "values/deployment_values.yaml"

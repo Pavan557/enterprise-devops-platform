@@ -1,0 +1,25 @@
+pipeline:
+  name: 04 Namespace Pipeline
+  identifier: pipeline_04_namespace
+  projectIdentifier: ggl_platform
+  orgIdentifier: default
+  variables:
+    - name: ENV
+      type: String
+      value: prod
+    - name: COMPONENT
+      type: String
+      value: namespace
+    - name: COMPONENT_PATH
+      type: String
+      value: namespace
+    - name: TF_ACTION
+      type: String
+      value: apply
+    - name: VAULT_SERVER
+      type: String
+      value: https://vault.ai.internal.ggl.cloud:8200
+  stages:
+    - stageRef: harness/stages/01-pre-setup-vault.yaml
+    - stageRef: harness/stages/02-manage-iacm-workspace.yaml
+    - stageRef: harness/stages/03-tf-execution.yaml

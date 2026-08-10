@@ -1,0 +1,61 @@
+# Shared Enterprise GenAI, Observability & Guardrails Platform Values
+global:
+  environment: production
+  gcpProject: ggl-devops-prod
+  clusterRegion: us-central1
+  imageRegistry: gcr.io/ggl-devops-prod
+  vaultServer: https://vault.ai.internal.ggl.cloud:8200
+  vaultRole: gke-genai-approle
+
+  # HashiCorp Vault Agent Injector Sidecar
+  vaultAgentInjector:
+    enabled: true
+    autoInjectSidecar: true
+    secretRotationInterval: "1h"
+
+  # Sentry APM & OpenTelemetry Collector Integration
+  sentry:
+    enabled: true
+    dsn: "https://aiPlatformKey@sentry.ggl.cloud/450912"
+    tracesSampleRate: 1.0
+    profilesSampleRate: 1.0
+
+  otelCollector:
+    enabled: true
+    endpoint: "otel-collector-service.prod-apps.svc:4317"
+    exportToSentry: true
+
+  # LangSmith Deep LLM Observability & RAG Analytics
+  langsmith:
+    enabled: true
+    endpoint: "https://api.smith.langchain.com"
+    project: "ggl-genai-production"
+    tracingEnabled: true
+
+  # Safety Guardrails Proxy (NeMo / Llama Guard)
+  guardrails:
+    enabled: true
+    proxyEndpoint: "http://nemo-guardrails-service.prod-apps.svc:8000"
+    enforcePromptInjectionFilter: true
+    enforcePiiRedaction: true
+    enforceHallucinationCheck: true
+
+  # Kafka Event Streaming
+  kafka:
+    enabled: true
+    bootstrapServers: "kafka-cluster-kafka-bootstrap.prod-apps.svc:9092"
+    topics:
+      ingestionEvents: "rag.document.ingestion"
+      agentToolEvents: "agentic.tool.executions"
+      guardrailAlerts: "security.guardrail.violations"
+
+  # Redis Semantic Vector Cache
+  redisVectorCache:
+    enabled: true
+    clusterEndpoint: "redis-vector-cache.prod-apps.svc:6379"
+    ttlSeconds: 86400
+
+  # MCP (Model Context Protocol) Agent Tool Registry
+  mcpToolRegistry:
+    enabled: true
+    registryEndpoint: "http://agent-tool-registry-service.prod-apps.svc:8080"
