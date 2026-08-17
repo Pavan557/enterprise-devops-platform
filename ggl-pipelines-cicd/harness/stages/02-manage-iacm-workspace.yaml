@@ -9,6 +9,6 @@ stage:
       repository: "ggl-infra-terraform"
       branch: "main"
       path: "ggl-infra-terraform/databases/<+pipeline.variables.TARGET_DB == 'all' ? '' : pipeline.variables.TARGET_DB>"
-      connectorRef: "account.gcp_oidc_connector"
+      connectorRef: "account.gcp_<+pipeline.variables.ENV>_oidc_connector"
       variableFiles:
         - "ggl-infra-terraform/environments/<+pipeline.variables.ENV>_gke.tfvars"

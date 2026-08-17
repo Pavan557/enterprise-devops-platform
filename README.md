@@ -22,7 +22,7 @@
 
 Welcome to the **Enterprise GenAI & Agentic DevOps Platform**. This repository contains a battle-tested, Fortune-500 standard **3-Repository Architecture** engineered to provision, deploy, and scale complex **Generative AI, Agentic AI, RAG, and Multi-LLM Workloads** on Google Kubernetes Engine (GKE).
 
-Designed with strict separation of concerns, Zero-Trust security governance (HashiCorp Vault KV v2 secret wiring), granular multi-instance database topology with dynamic pipeline selection (`TARGET_DB`), multi-AZ resilience (`podAntiAffinity` + PDBs), and extreme cloud cost optimization, this platform provides out-of-the-box infrastructure for deploying enterprise AI agents in under **5 minutes**.
+Designed with strict separation of concerns, Zero-Trust security governance (HashiCorp Vault KV v2 secret wiring), granular multi-instance database topology with dynamic pipeline selection (`TARGET_DB`), keyless GCP OIDC authentication (`.harness/connectors/`), multi-AZ resilience (`podAntiAffinity` + PDBs), and extreme cloud cost optimization, this platform provides out-of-the-box infrastructure for deploying enterprise AI agents in under **5 minutes**.
 
 ---
 
@@ -69,7 +69,7 @@ enterprise-devops-platform/
 │   │   ├── transactional_db/                     # Cloud SQL REST Database Submodule + vault.tf
 │   │   ├── vector_db/                            # Cloud SQL pgvector Database Submodule + vault.tf
 │   │   └── analytics_db/                         # Cloud SQL Analytics Database Submodule + vault.tf
-│   ├── service_accounts/                         # Dynamic YAML Template Engine + vault.tf
+│   ├── service_accounts/                         # Dynamic YAML Template Engine (sa-devops-admin) + vault.tf
 │   ├── namespace/                                # K8s Namespace & Direct Submodule Vault Secret Reader
 │   └── workload_identity/                        # GKE Workload Identity Bindings + vault.tf
 │
@@ -87,8 +87,10 @@ enterprise-devops-platform/
 │       └── finance-agent-values.yaml             # Sample Custom Agent Values
 │
 └── ggl-pipelines-cicd/                           # Repo 3: CI/CD & Security Pipelines
+    ├── .harness/                                 # Harness Connector-as-Code Directory
+    │   └── connectors/                           # Declarative OIDC Connectors (gcp_prod & gcp_staging)
     ├── harness/
-    │   ├── services/                             # Harness CD Service Definitions (7 Microservices)
+    │   ├── services/                             # Harness CD Service Definitions (9 Microservices)
     │   ├── stages/                               # Universal 3-Stage IACM Building Blocks (Dynamic TARGET_DB Pathing)
     │   ├── pipelines/                            # DR Sequence Pipelines (01 through 07)
     │   └── opa-policies/                         # OPA Rego Workload Identity Security Guardrails
@@ -98,17 +100,21 @@ enterprise-devops-platform/
 
 ## 🔥 Key Enterprise Innovations & Hardening
 
-### 1. Dynamic Database Pipeline Selection & Direct Vault Subpath Isolation
+### 1. Keyless GCP OIDC Authentication & Connector-as-Code (`.harness/connectors/`)
+- **Keyless Authentication**: Pipelines authenticate to GCP via **OIDC Workload Identity Federation** impersonating `sa-devops-admin@<project_id>.iam.gserviceaccount.com`.
+- **Connector-as-Code**: OIDC connectors are version-controlled in `.harness/connectors/gcp_prod_oidc_connector.yaml` and `gcp_staging_oidc_connector.yaml`.
+
+### 2. Dynamic Database Pipeline Selection & Submodule Vault Isolation
 - **Granular Pipeline Execution (`TARGET_DB`)**: Harness IACM pipeline introduces `TARGET_DB` (`all`, `transactional_db`, `vector_db`, `analytics_db`) allowing DevOps engineers to target individual database modules dynamically.
 - **Direct Submodule Vault Secret Isolation**: `transactional_db/vault.tf`, `vector_db/vault.tf`, and `analytics_db/vault.tf` write directly to dedicated Vault paths (`secret/data/ggl/prod/databases/<submodule>`). `namespace/vault.tf` reads directly from these isolated subpaths, eliminating middleman aggregators.
 
-### 2. Standalone Multi-Instance Database Topology (`databases/`)
+### 3. Standalone Multi-Instance Database Topology (`databases/`)
 - **Workload Isolation & Engine Tuning**:
   - `transactional_db/`: Cloud SQL PostgreSQL (`e2-standard-4`) tuned with `max_connections = 500` and audit logging.
   - `vector_db/`: Dedicated Cloud SQL instance (`db-custom-4-16384`) tuned with `max_connections = 250`, **`maintenance_work_mem = 1GB`** (for ultra-fast HNSW index builds), and **`shared_buffers = 4GB`**.
   - `analytics_db/`: Cloud SQL instance (`db-custom-8-32768`) tuned with `max_connections = 150` for heavy reporting queries.
 
-### 3. High Availability (HA) & Resiliency (`ggl-deployments-helm`)
+### 4. High Availability (HA) & Resiliency (`ggl-deployments-helm`)
 - **Multi-AZ `podAntiAffinity`**: Schedules replicas across distinct availability zones (`topology.kubernetes.io/zone`) to prevent single-zone cloud outages.
 - **Dual-Metric HPA & Stabilization**: HPA scales on CPU (70%) & Memory (75%) utilization with a 300s scale-down stabilization window to eliminate metric flapping.
 - **Pod Disruption Budgets (PDBs)**: Configured with `minAvailable: 1` (`_pdb.yaml-base.tpl`) to guarantee zero downtime during GKE cluster maintenance.
@@ -117,7 +123,7 @@ enterprise-devops-platform/
 
 ## ⚡ Standardized Harness IACM Workspace Naming
 
-Pattern: **`<environment-name>_<resource-name>_<target-db>_workspace`**
+Pattern: **`<environment-name>_<resource-name>_<target-workload>_workspace`**
 
 | Pipeline File | Target Component Path | Production Workspace (`ENV = prod`) | Staging Workspace (`ENV = staging`) |
 | :--- | :--- | :--- | :--- |
@@ -132,7 +138,7 @@ Pattern: **`<environment-name>_<resource-name>_<target-db>_workspace`**
 
 <div align="center">
 
-### 💡 Phase 1.5 Hardened & Granular Pipeline Architecture Complete
+### 💡 Phase 1.5 Hardened & Keyless OIDC Pipeline Architecture Complete
 
 *Engineered with ❤️ for Next-Gen Enterprise AI Engineering*
 

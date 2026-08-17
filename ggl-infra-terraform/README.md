@@ -13,8 +13,8 @@ This repository contains all Terraform Infrastructure as Code (IaC) modules and 
   - `transactional_db/`: REST microservice database instance (`max_connections = 500`, audit logging, `main.tf`, `variables.tf`, `outputs.tf`, `vault.tf` $\rightarrow$ `secret/data/ggl/prod/databases/transactional`).
   - `vector_db/`: Dedicated Cloud SQL instance with `pgvector` & HNSW indexing (`max_connections = 250`, `maintenance_work_mem = 1GB`, `shared_buffers = 4GB`, `main.tf`, `variables.tf`, `outputs.tf`, `vault.tf` $\rightarrow$ `secret/data/ggl/prod/databases/vector`).
   - `analytics_db/`: Telemetry & audit logging database instance (`max_connections = 150`, `main.tf`, `variables.tf`, `outputs.tf`, `vault.tf` $\rightarrow$ `secret/data/ggl/prod/databases/analytics`).
-- `service_accounts/`: Dynamic, template-driven GCP Service Account (SA) & IAM role binding provisioning (`templates/*.yaml`) + `vault.tf`.
-- `namespace/`: Kubernetes Namespace provisioning (`prod-apps`), NGINX Ingress TLS secrets, dynamic Vault dynamic secret consumption reading directly from submodule Vault paths (`databases/transactional`, `databases/vector`, `databases/analytics`), GCS buckets, and private DNS zones.
+- `service_accounts/`: Dynamic, template-driven GCP Service Account (SA) & IAM role binding provisioning (`templates/*.yaml`) including `sa-devops-admin.yaml` + `vault.tf`.
+- `namespace/`: Kubernetes Namespace provisioning (`prod-apps`), NGINX Ingress TLS secrets, dynamic Vault secret consumption reading directly from submodule Vault paths (`databases/transactional`, `databases/vector`, `databases/analytics`), GCS buckets, and private DNS zones.
 - `workload_identity/`: GKE Workload Identity bindings connecting K8s Service Accounts (`k8s-sa-{service}`) to GCP SAs using `iam.gke.io/gcp-service-account` annotations + `vault.tf`.
 
 ## Execution Order (DR Sequence)

@@ -3,42 +3,76 @@
 Repository 3 of 3 in the Enterprise DevOps Architecture.
 
 ## Overview
-This repository contains all pipeline configurations, Harness Service Definitions, building block stages, and OPA security governance policies for Harness IACM and Harness CD deployments.
+This repository manages all **Harness IACM (Infrastructure-as-Code Management)** and **Harness CD (Continuous Deployment)** pipeline orchestrations, stages, services, declarative connectors, and Open Policy Agent (OPA) security guardrails.
 
 ---
 
-## ⚙️ Harness Service Definitions (`harness/services/`)
+## 🏛️ Pipeline Authentication Architecture & Flow (Keyless OIDC)
 
-Each service in Harness CD links a specific Helm chart with its corresponding value files:
+All Harness pipelines authenticate to GCP using **OIDC Keyless Workload Identity Federation** via declarative Harness Connectors defined in `.harness/connectors/`.
 
-| Harness Service Name | Target Helm Chart (`charts/`) | Values File Merging Order | Workload Type |
-| :--- | :--- | :--- | :--- |
-| **`llm-gateway-service`** | `charts/standard-microservice-app` | `common_values.yaml` $\rightarrow$ `llm-gateway-values.yaml` $\rightarrow$ `deployment_values.yaml` | Deployment |
-| **`prompt-orchestrator-service`** | `charts/standard-microservice-app` | `common_values.yaml` $\rightarrow$ `prompt-orchestrator-values.yaml` $\rightarrow$ `deployment_values.yaml` | Deployment |
-| **`embeddings-spark-service`** | `charts/spark-statefulset-workload` | `common_values.yaml` $\rightarrow$ `embeddings-spark-values.yaml` $\rightarrow$ `deployment_values.yaml` | StatefulSet |
-
----
-
-## 🔒 Automated Security Governance (OPA Policies)
-Security is integrated as a core requirement across all IACM pipelines:
-- `harness/opa-policies/enforce_workload_identity.rego`: Rego policy automatically scanned during `03-tf-execution.yaml` step (`init` -> `plan` -> **`OPA Scan`** -> `apply`).
-- **Policy Enforcement**: Ensures no Kubernetes Service Account is deployed without explicit GKE Workload Identity bindings (`iam.gke.io/gcp-service-account`). Non-compliant plans are automatically blocked before `apply`.
-
----
-
-## 🚀 Universal 3-Stage IACM Architecture
-All infrastructure pipelines enforce a standardized 3-stage execution flow:
-1. **Stage 1 (Pre-Setup)**: Authenticates to Vault via AppRole and resolves environment-specific `cluster_id_v`.
-2. **Stage 2 (Manage IACM Workspace)**: Dynamically creates/configures the Harness IACM workspace with Terraform 1.5.7, Git repository paths, OIDC GCP connectors, and `tfvars`.
-3. **Stage 3 (TF Execution)**: Runs `init` -> `plan` -> **`OPA Policy Scan`** -> `apply` (conditional on `TF_ACTION == "apply"`).
+```
+┌───────────────────────────┐         ┌───────────────────────────┐         ┌───────────────────────────┐
+│     Harness Pipeline      │         │   Harness OIDC Connector  │         │    GCP Cloud Platform     │
+├───────────────────────────┤         ├───────────────────────────┤         ├───────────────────────────┤
+│ Stage 2: Manage Workspace │ ──────► │ .harness/connectors/      │ ──────► │ GCP Workload Identity     │
+│ Ref: gcp_<env>_oidc_conn  │         │ gcp_<env>_oidc_connector  │         │ Pool validates JWT Token  │
+└─────────────┬─────────────┘         └───────────────────────────┘         └─────────────┬─────────────┘
+              │                                                                           │
+              ▼                                                                           ▼
+┌───────────────────────────┐                                               ┌───────────────────────────┐
+│ Stage 3: IACM Execution   │ ────────────────────────────────────────────► │ Impersonates sa-devops-   │
+│ Runs Terraform Commands   │                                               │ admin for 60-min TTL      │
+└───────────────────────────┘                                               └───────────────────────────┘
+```
 
 ---
 
-## 📦 Disaster Recovery (DR) Pipeline Order
-1. `01-databases-pipeline.yaml`
-2. `02-gke-cluster-pipeline.yaml`
-3. `03-service-accounts-pipeline.yaml`
-4. `04-namespace-pipeline.yaml`
-5. `05-pods-workload-identity-pipeline.yaml`
-6. `06-migrations-pipeline.yaml`
-7. `07-cd-pods-deployment.yaml`
+## 📁 Repository Structure
+
+```
+ggl-pipelines-cicd/
+├── README.md                                     # Pipeline Architecture & Connector Docs
+├── .harness/                                     # Harness Connector-as-Code Directory
+│   └── connectors/                               # Declarative OIDC Connectors
+│       ├── gcp_prod_oidc_connector.yaml          # Production OIDC Connector (sa-devops-admin@ggl-devops-prod)
+│       └── gcp_staging_oidc_connector.yaml       # Staging OIDC Connector (sa-devops-admin@ggl-devops-staging)
+├── harness/
+│   ├── services/                                 # Harness CD Service Definitions (9 Microservices)
+│   ├── stages/                                   # Universal 3-Stage IACM Building Blocks
+│   │   ├── 01-pre-setup-vault.yaml               # Vault token & runtime secret verification
+│   │   ├── 02-manage-iacm-workspace.yaml         # Connector: account.gcp_<ENV>_oidc_connector
+│   │   └── 03-tf-execution.yaml                  # TF init, plan, OPA policy scan, apply
+│   ├── pipelines/                                # DR Sequence Pipelines (01 through 07)
+│   └── opa-policies/                             # Rego Security Policy (Workload Identity)
+```
+
+---
+
+## ⚙️ Standardized Pipeline Design
+
+### 1. Reusable Stage Building Blocks (`harness/stages/`)
+- **`01-pre-setup-vault.yaml`**: Verifies Vault token readiness for application runtime secrets.
+- **`02-manage-iacm-workspace.yaml`**: Dynamic pathing: `path: "ggl-infra-terraform/databases/<TARGET_DB>"` and `connectorRef: "account.gcp_<ENV>_oidc_connector"`.
+- **`03-tf-execution.yaml`**: Executes Terraform actions (`plan`, `apply`, `destroy`) with OPA policy scanning.
+
+### 2. Standardized Workspace Naming Convention
+Pattern: **`<environment-name>_<resource-name>_<target-workload>_workspace`**
+- Example: `prod_databases_vector_db_workspace`
+- Example: `prod_gke-cluster_all_workspace`
+
+### 3. Security & Governance (`harness/opa-policies/`)
+- **`enforce_workload_identity.rego`**: Evaluates Terraform plans before `terraform apply`, enforcing strict GKE Workload Identity bindings.
+
+---
+
+## 🚀 Execution Order (Disaster Recovery Sequence)
+
+```
+01-databases-pipeline ────► 02-gke-cluster-pipeline ────► 03-service-accounts-pipeline ──┐
+                                                                                         │
+06-migrations-pipeline ◄─── 05-pods-workload-identity ◄─── 04-namespace-pipeline ◄───────┘
+          │
+          ▼
+07-cd-pods-deployment (Helm Microservice Release)
+```

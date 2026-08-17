@@ -1,0 +1,12 @@
+# Master DevOps Admin Service Account for Pipeline Execution
+serviceAccount:
+  name: sa-devops-admin
+  displayName: "Central Harness DevOps Admin Service Account"
+  description: "Master Service Account used by Harness IACM & CD pipelines to authenticate GCP operations"
+
+roles:
+  - "roles/editor"                        # Compute Engine, VPC Networking, Storage management
+  - "roles/container.admin"               # Full GKE cluster & node pool control
+  - "roles/cloudsql.admin"                # Cloud SQL instance & database control
+  - "roles/resourcemanager.projectIamAdmin"# GCP IAM role binding delegation
+  - "roles/iam.serviceAccountAdmin"       # Service Account lifecycle management
