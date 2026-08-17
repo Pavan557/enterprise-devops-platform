@@ -8,7 +8,7 @@ metadata:
     {{- include "platform-base-library.labels" . | nindent 4 }}
 spec:
   serviceName: {{ include "platform-base-library.fullname" . }}-headless
-  replicas: {{ .Values.replicaCount | default 1 }}
+  replicas: {{ .Values.replicaCount | default 2 }}
   selector:
     matchLabels:
       {{- include "platform-base-library.selectorLabels" . | nindent 6 }}
@@ -18,6 +18,21 @@ spec:
         {{- include "platform-base-library.selectorLabels" . | nindent 8 }}
     spec:
       serviceAccountName: {{ .Values.serviceAccount.name | default (printf "k8s-sa-%s" .Release.Name) }}
+      
+      # High Availability Multi-AZ Pod Anti-Affinity for StatefulSets
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector:
+                  matchExpressions:
+                    - key: app.kubernetes.io/name
+                      operator: In
+                      values:
+                        - {{ include "platform-base-library.name" . }}
+                topologyKey: "topology.kubernetes.io/zone"
+
       containers:
         - name: {{ .Chart.Name }}
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"

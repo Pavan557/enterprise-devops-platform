@@ -11,6 +11,9 @@
 .idea/
 .vscode/
 
+# Ignore public showcase README to prevent git conflicts with main README.md
+PUBLIC_SHOWCASE_README.md
+
 # Allow tracking environment tfvars in ggl-infra-terraform/environments/
 !ggl-infra-terraform/environments/*.tfvars
 !ggl-infra-terraform/environments/prod_gke.tfvars

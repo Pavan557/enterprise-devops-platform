@@ -1,0 +1,3 @@
+{{- if .Values.pdb.enabled -}}
+{{- include "platform-base-library.pdb" . -}}
+{{- end -}}

@@ -18,6 +18,10 @@ ingress:
 
 replicaCount: 5
 
+pdb:
+  enabled: true
+  minAvailable: 2
+
 resources:
   requests:
     cpu: 1000m
@@ -31,6 +35,7 @@ hpa:
   minReplicas: 5
   maxReplicas: 30
   targetCPUUtilization: 70
+  targetMemoryUtilization: 75
 
 # Multi-LLM Provider Hierarchy & Circuit Breaker Configurations
 multiLlmResilience:

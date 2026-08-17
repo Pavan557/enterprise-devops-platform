@@ -9,6 +9,10 @@ terraform {
       source  = "hashicorp/kubernetes"
       version = "~> 2.23"
     }
+    vault = {
+      source  = "hashicorp/vault"
+      version = "~> 3.20"
+    }
   }
 }
 
@@ -25,7 +29,7 @@ resource "kubernetes_namespace" "ns" {
   }
 }
 
-# Central K8s Secret containing Vault-synced secrets (~100+ keys structure)
+# Central K8s Secret constructed directly from Vault KV secrets
 resource "kubernetes_secret" "central_secrets" {
   metadata {
     name      = "central-vault-secrets"
@@ -33,15 +37,16 @@ resource "kubernetes_secret" "central_secrets" {
   }
 
   data = {
-    "OPENAI_API_KEY"           = "sk-proj-vault-synced-openai-key-placeholder"
-    "ANTHROPIC_API_KEY"        = "sk-ant-vault-synced-anthropic-key-placeholder"
-    "SENTRY_DSN"               = "https://aiPlatformKey@sentry.ggl.cloud/450912"
-    "LANGSMITH_API_KEY"        = "lsv2_pt_vault_synced_langsmith_key_placeholder"
+    "OPENAI_API_KEY"           = data.vault_kv_secret_v2.runtime_credentials.data["OPENAI_API_KEY"]
+    "ANTHROPIC_API_KEY"        = data.vault_kv_secret_v2.runtime_credentials.data["ANTHROPIC_API_KEY"]
+    "SENTRY_DSN"               = data.vault_kv_secret_v2.runtime_credentials.data["SENTRY_DSN"]
+    "LANGSMITH_API_KEY"        = data.vault_kv_secret_v2.runtime_credentials.data["LANGSMITH_API_KEY"]
     "LANGSMITH_PROJECT"        = "ggl-genai-production"
-    "OTEL_EXPORTER_SENTRY_DSN" = "https://aiPlatformKey@sentry.ggl.cloud/450912"
+    "OTEL_EXPORTER_SENTRY_DSN" = data.vault_kv_secret_v2.runtime_credentials.data["SENTRY_DSN"]
     "KAFKA_BROKERS"            = "kafka-cluster-kafka-bootstrap.prod-apps.svc:9092"
-    "PGVECTOR_URL"             = "postgresql://ai_user:vault_pass@10.100.0.15:5432/ai_vector_db"
-    "GUARDRAILS_AUTH_TOKEN"    = "guardrails-secret-token-placeholder"
+    "PGVECTOR_URL"             = data.vault_kv_secret_v2.db_credentials.data["vector_db_connection_string"]
+    "REST_DB_URL"              = data.vault_kv_secret_v2.db_credentials.data["transactional_db_connection_string"]
+    "GUARDRAILS_AUTH_TOKEN"    = data.vault_kv_secret_v2.runtime_credentials.data["GUARDRAILS_AUTH_TOKEN"]
     "REDIS_VECTOR_CACHE"       = "redis://redis-cluster.prod-apps.svc:6379/0"
     "VAULT_AGENT_ROLE"         = "gke-genai-approle"
   }

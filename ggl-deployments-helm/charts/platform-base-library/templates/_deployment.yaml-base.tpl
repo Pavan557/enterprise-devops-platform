@@ -7,7 +7,7 @@ metadata:
   labels:
     {{- include "platform-base-library.labels" . | nindent 4 }}
 spec:
-  replicas: {{ .Values.replicaCount | default 3 }}
+  replicas: {{ .Values.replicaCount | default 2 }}
   selector:
     matchLabels:
       {{- include "platform-base-library.selectorLabels" . | nindent 6 }}
@@ -22,6 +22,21 @@ spec:
       securityContext:
         runAsNonRoot: true
         runAsUser: 10001
+      
+      # High Availability Multi-AZ Pod Anti-Affinity
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector:
+                  matchExpressions:
+                    - key: app.kubernetes.io/name
+                      operator: In
+                      values:
+                        - {{ include "platform-base-library.name" . }}
+                topologyKey: "topology.kubernetes.io/zone"
+
       containers:
         - name: {{ .Chart.Name }}
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
