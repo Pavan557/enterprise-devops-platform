@@ -29,7 +29,7 @@ resource "kubernetes_namespace" "ns" {
   }
 }
 
-# Central K8s Secret constructed directly from Vault KV secrets
+# Central K8s Secret constructed directly from isolated Vault KV subpaths
 resource "kubernetes_secret" "central_secrets" {
   metadata {
     name      = "central-vault-secrets"
@@ -44,8 +44,9 @@ resource "kubernetes_secret" "central_secrets" {
     "LANGSMITH_PROJECT"        = "ggl-genai-production"
     "OTEL_EXPORTER_SENTRY_DSN" = data.vault_kv_secret_v2.runtime_credentials.data["SENTRY_DSN"]
     "KAFKA_BROKERS"            = "kafka-cluster-kafka-bootstrap.prod-apps.svc:9092"
-    "PGVECTOR_URL"             = data.vault_kv_secret_v2.db_credentials.data["vector_db_connection_string"]
-    "REST_DB_URL"              = data.vault_kv_secret_v2.db_credentials.data["transactional_db_connection_string"]
+    "PGVECTOR_URL"             = data.vault_kv_secret_v2.vector_db.data["connection_string"]
+    "REST_DB_URL"              = data.vault_kv_secret_v2.transactional_db.data["connection_string"]
+    "ANALYTICS_DB_URL"         = data.vault_kv_secret_v2.analytics_db.data["connection_string"]
     "GUARDRAILS_AUTH_TOKEN"    = data.vault_kv_secret_v2.runtime_credentials.data["GUARDRAILS_AUTH_TOKEN"]
     "REDIS_VECTOR_CACHE"       = "redis://redis-cluster.prod-apps.svc:6379/0"
     "VAULT_AGENT_ROLE"         = "gke-genai-approle"

@@ -6,30 +6,30 @@ variable "project_id" {
 
 variable "region" {
   type        = string
-  description = "GCP Region for Cloud SQL instances"
+  description = "GCP Region"
   default     = "us-central1"
 }
 
-variable "db_instance_name" {
+variable "environment" {
   type        = string
-  description = "Primary Cloud SQL instance name"
-  default     = "ggl-ai-vector-db-instance"
+  description = "Environment name (prod or staging)"
+  default     = "prod"
 }
 
-variable "database_version" {
+variable "transactional_tier" {
   type        = string
-  description = "Database engine version"
-  default     = "POSTGRES_15"
-}
-
-variable "tier" {
-  type        = string
-  description = "Machine tier for database instance"
+  description = "Cloud SQL machine tier for transactional database"
   default     = "db-custom-4-16384"
 }
 
-variable "database_names" {
-  type        = list(string)
-  description = "List of logical database names for AI platform"
-  default     = ["ai_vector_db", "agent_audit_db", "eval_analytics_db"]
+variable "vector_tier" {
+  type        = string
+  description = "Cloud SQL machine tier for vector pgvector database"
+  default     = "db-custom-4-16384"
+}
+
+variable "analytics_tier" {
+  type        = string
+  description = "Cloud SQL machine tier for analytics database"
+  default     = "db-custom-8-32768"
 }

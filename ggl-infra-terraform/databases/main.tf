@@ -17,25 +17,31 @@ provider "google" {
   region  = var.region
 }
 
-# 1. Transactional REST Cloud SQL Instance
+# 1. Transactional REST Cloud SQL Instance Submodule
 module "transactional_db" {
-  source     = "./transactional_db"
-  project_id = var.project_id
-  region     = var.region
+  source      = "./transactional_db"
+  project_id  = var.project_id
+  region      = var.region
+  environment = var.environment
+  tier        = var.transactional_tier
 }
 
-# 2. Vector Search (pgvector) Cloud SQL Instance
+# 2. Vector Search (pgvector) Cloud SQL Instance Submodule
 module "vector_db" {
-  source     = "./vector_db"
-  project_id = var.project_id
-  region     = var.region
+  source      = "./vector_db"
+  project_id  = var.project_id
+  region      = var.region
+  environment = var.environment
+  tier        = var.vector_tier
 }
 
-# 3. Analytics & Telemetry Cloud SQL Instance
+# 3. Analytics & Telemetry Cloud SQL Instance Submodule
 module "analytics_db" {
-  source     = "./analytics_db"
-  project_id = var.project_id
-  region     = var.region
+  source      = "./analytics_db"
+  project_id  = var.project_id
+  region      = var.region
+  environment = var.environment
+  tier        = var.analytics_tier
 }
 
 # Execute DDL Migration scripts (pgvector extensions & HNSW indexes)
@@ -46,7 +52,7 @@ resource "null_resource" "db_migrations" {
 
   provisioner "local-exec" {
     command = <<EOT
-      echo "Executing AI Vector DDL migration against Vector Cloud SQL instance..."
+      echo "Executing AI Vector DDL migration against Vector Cloud SQL instance (${module.vector_db.instance_name})..."
     EOT
   }
 

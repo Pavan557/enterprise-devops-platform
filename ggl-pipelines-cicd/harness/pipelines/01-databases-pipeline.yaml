@@ -10,9 +10,14 @@ pipeline:
     - name: COMPONENT
       type: String
       value: databases
-    - name: COMPONENT_PATH
+    - name: TARGET_DB
       type: String
-      value: databases
+      value: all
+      allowedValues:
+        - all
+        - transactional_db
+        - vector_db
+        - analytics_db
     - name: TF_ACTION
       type: String
       value: apply

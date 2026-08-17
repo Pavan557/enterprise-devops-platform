@@ -1,7 +1,7 @@
-# Write dynamic multi-instance database credentials directly to Vault
-resource "vault_kv_secret_v2" "db_secrets" {
+# Master Vault secret writer aggregating all database submodules
+resource "vault_kv_secret_v2" "master_db_secrets" {
   mount               = "secret"
-  name                = "ggl/prod/databases"
+  name                = "ggl/${var.environment}/databases"
   cas                 = 1
   delete_all_versions = true
 

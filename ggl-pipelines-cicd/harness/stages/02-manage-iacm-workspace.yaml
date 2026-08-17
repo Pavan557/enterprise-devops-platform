@@ -4,11 +4,11 @@ stage:
   type: IACMWorkspace
   spec:
     workspace:
-      name: "<+pipeline.variables.ENV>_<+pipeline.variables.COMPONENT>_workspace"
+      name: "<+pipeline.variables.ENV>_<+pipeline.variables.COMPONENT>_<+pipeline.variables.TARGET_DB>_workspace"
       terraformVersion: "1.5.7"
       repository: "ggl-infra-terraform"
       branch: "main"
-      path: "<+pipeline.variables.COMPONENT_PATH>"
+      path: "ggl-infra-terraform/databases/<+pipeline.variables.TARGET_DB == 'all' ? '' : pipeline.variables.TARGET_DB>"
       connectorRef: "account.gcp_oidc_connector"
       variableFiles:
         - "ggl-infra-terraform/environments/<+pipeline.variables.ENV>_gke.tfvars"
