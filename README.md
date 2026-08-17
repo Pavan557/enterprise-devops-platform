@@ -20,9 +20,9 @@
 
 ## 🌟 Executive Overview
 
-Welcome to the **Enterprise GenAI & Agentic DevOps Platform** (Phase 1). This repository contains a battle-tested, Fortune-500 standard **3-Repository Architecture** engineered to provision, deploy, and scale complex **Generative AI, Agentic AI, RAG, and Multi-LLM Workloads** on Google Kubernetes Engine (GKE).
+Welcome to the **Enterprise GenAI & Agentic DevOps Platform**. This repository contains a battle-tested, Fortune-500 standard **3-Repository Architecture** engineered to provision, deploy, and scale complex **Generative AI, Agentic AI, RAG, and Multi-LLM Workloads** on Google Kubernetes Engine (GKE).
 
-Designed with strict separation of concerns, zero-trust security governance, multi-AZ resilience, and extreme cloud cost optimization, this platform provides out-of-the-box infrastructure for deploying enterprise AI agents in under **5 minutes**.
+Designed with strict separation of concerns, Zero-Trust security governance (HashiCorp Vault KV v2 secret wiring), multi-instance database topology, multi-AZ resilience (`podAntiAffinity` + PDBs), and extreme cloud cost optimization, this platform provides out-of-the-box infrastructure for deploying enterprise AI agents in under **5 minutes**.
 
 ---
 
@@ -39,18 +39,18 @@ Designed with strict separation of concerns, zero-trust security governance, mul
         ┌───────────────────────────────┐         ┌───────────────────────────────┐        ┌───────────────────────────────┐
         │        Security Layer         │         │     GenAI & Agentic Core      │        │     Observability Stack       │
         ├───────────────────────────────┤         ├───────────────────────────────┤        ├───────────────────────────────┤
-        │ • nemo-guardrails-service     │ ──────► │ • llm-gateway-service         │ ─────► │ • otel-collector-service      │
-        │ • vault-agent-injector        │         │ • prompt-orchestrator-service │        │   └─► Sentry Exporter (Errors)│
-        │ • harness-opa-policies        │         │ • vector-ingestion-service    │        │   └─► Prometheus (Metrics)    │
-        └───────────────────────────────┘         │ • embeddings-spark-indexer    │        │ • langsmith-observability     │
+        │ • Safety Guardrails Proxy     │ ──────► │ • AI Gateway & Token Metering │ ─────► │ • OpenTelemetry Collector     │
+        │ • Vault Key Auto-Rotation     │         │ • Agentic Prompt Orchestrator │        │   └─► Sentry Error Exporter   │
+        │ • OPA Policy Guardrails       │         │ • RAG Vector Ingestion Engine │        │   └─► Prometheus Metrics      │
+        └───────────────────────────────┘         │ • Spark Vector Indexer Cluster│        │ • LangSmith LLM Tracing       │
                                                   └───────────────┬───────────────┘        └───────────────────────────────┘
                                                                   │
                                                   ┌───────────────┴───────────────┐
                                                   │     High-Speed Data Layer     │
                                                   ├───────────────────────────────┤
-                                                  │ • redis-vector-cache          │
-                                                  │ • kafka-strimzi-cluster       │
-                                                  │ • agent-tool-registry-service │
+                                                  │ • Redis Semantic Response Cache│
+                                                  │ • Kafka Event Streaming Bus   │
+                                                  │ • Model Context Protocol (MCP)│
                                                   └───────────────────────────────┘
 ```
 
@@ -62,15 +62,20 @@ Designed with strict separation of concerns, zero-trust security governance, mul
 enterprise-devops-platform/
 ├── ggl-infra-terraform/                          # Repo 1: Infrastructure & Cloud Provisioning
 │   ├── environments/                             # Environment tfvars (prod_gke.tfvars, staging_gke.tfvars)
-│   ├── gke_cluster/                              # Parameterized GKE Module (CPU, GPU, Spot Pools & NAP)
-│   ├── databases/                                # Cloud SQL Postgres 15 with pgvector & HNSW indexing
-│   ├── service_accounts/                         # Dynamic YAML Template Engine (~50+ GCP SAs)
-│   ├── namespace/                                # K8s Namespace, Central Vault Secrets, DNS
-│   └── workload_identity/                        # GKE Workload Identity Bindings
+│   ├── vault/                                    # HashiCorp Vault KV v2 Secret Engine Module
+│   ├── gke_cluster/                              # Parameterized GKE Module + vault.tf
+│   ├── databases/                                # Multi-Instance Database Module + vault.tf
+│   │   ├── main.tf                               # Master DB wrapper orchestrator
+│   │   ├── transactional_db/                     # Cloud SQL REST Database Submodule
+│   │   ├── vector_db/                            # Cloud SQL pgvector Database Submodule
+│   │   └── analytics_db/                         # Cloud SQL Analytics & Audit Database Submodule
+│   ├── service_accounts/                         # Dynamic YAML Template Engine + vault.tf
+│   ├── namespace/                                # K8s Namespace & Vault Dynamic Secret Reader
+│   └── workload_identity/                        # GKE Workload Identity Bindings + vault.tf
 │
 ├── ggl-deployments-helm/                         # Repo 2: Helm Charts & Values Repository
 │   ├── charts/
-│   │   ├── platform-base-library/                # Shared Base Library Chart (v1.0.0)
+│   │   ├── platform-base-library/                # Shared Base Library Chart (v1.0.0 with PodAntiAffinity & PDBs)
 │   │   ├── standard-microservice-app/            # Deployment Application Chart (v1.0.2)
 │   │   └── spark-statefulset-workload/           # StatefulSet Spark Embedding Cluster Chart (v2.0.1)
 │   └── values/
@@ -91,25 +96,33 @@ enterprise-devops-platform/
 
 ---
 
-## 🔥 Key Enterprise Features
+## 🔥 Key Enterprise Innovations & Hardening (Phase 1.5)
 
-### 1. Multi-LLM Resilience & Circuit Breakers (`llm-gateway-service`)
+### 1. HashiCorp Vault Dynamic Secret Wiring (`vault.tf`)
+- **Zero-Trust Security**: Every Terraform module (`gke_cluster`, `databases`, `service_accounts`, `workload_identity`) writes dynamic outputs (DB passwords, SA emails, cluster endpoints) directly to Vault paths (`secret/data/ggl/prod/...`).
+- **Dynamic Kubernetes Secrets**: `namespace/main.tf` reads from Vault dynamically to inject production `kubernetes_secret.central_secrets`, eliminating plain-text secrets in Git.
+
+### 2. Multi-Instance Database Topology (`databases/`)
+- **Workload Isolation**: Prevents high-memory RAG vector search queries from impacting transactional REST APIs.
+- **Dedicated Submodules**:
+  - `transactional_db/`: Cloud SQL PostgreSQL (`e2-standard-4`) for microservices (`payment`, `user`, `order`).
+  - `vector_db/`: Cloud SQL instance (`db-custom-4-16384`) with native `pgvector` & **HNSW Cosine Vector Indexing** (`vector(1536)`).
+  - `analytics_db/`: Cloud SQL instance (`db-custom-8-32768`) for telemetry & audit log archiving.
+
+### 3. High Availability (HA) & Resiliency (`ggl-deployments-helm`)
+- **Multi-AZ `podAntiAffinity`**: Schedules replicas across distinct availability zones (`topology.kubernetes.io/zone`) to prevent single-zone cloud outages.
+- **Dual-Metric HPA & Stabilization**: HPA scales on CPU (70%) & Memory (75%) utilization with a 300s scale-down stabilization window to eliminate metric flapping.
+- **Pod Disruption Budgets (PDBs)**: Configured with `minAvailable: 1` (`_pdb.yaml-base.tpl`) to guarantee zero downtime during GKE cluster maintenance.
+
+### 4. Multi-LLM Gateway Resilience & Circuit Breakers (`llm-gateway-service`)
 - **Automated Fallback Chain**: OpenAI (`gpt-4o`) $\rightarrow$ Anthropic (`claude-3-5-sonnet`) $\rightarrow$ Google (`gemini-1.5-pro`) $\rightarrow$ Local GPU Pool (`vllm` running `llama-3.1-70b`).
 - **Circuit Breaker**: Automatically trips on 3 consecutive `5xx` errors or timeouts (>5000ms), achieving **100% uptime** for custom AI agents.
 
-### 2. Specialized GKE Node Pool Tiering & Cost Optimization (`gke_cluster/`)
+### 5. Specialized GKE Compute & Cost Optimization (`gke_cluster/`)
 - **CPU Node Pool**: Baseline high-availability nodes for microservices.
-- **Dedicated GPU Pool (NVIDIA L4 / T4)**: Autoscales 0-4 nodes for local vLLM / embedding inference.
-- **Spot Preemptible Pool**: Autoscales 1-20 nodes for Spark batch vector indexers (cuts compute cost by ~70%).
-- **Node Auto-Provisioning (NAP)**: Enabled for Staging/Non-Prod, scaling idle pools down to **0 nodes**, saving up to **90% cost**.
-
-### 3. Dual Telemetry Engine (`OTEL Collector` $\rightarrow$ `Sentry` + `LangSmith`)
-- **Error Observability**: OpenTelemetry Collector receives OTLP gRPC traces and routes exception spans directly to **Sentry**.
-- **GenAI Evaluation**: **LangSmith** monitors prompt/response pairs, RAG precision/recall scores, and real-time token cost spending.
-
-### 4. Zero-Trust Security & OPA Governance
-- **OPA Rego Policies**: Harness IACM automatically evaluates `enforce_workload_identity.rego` before `terraform apply`, blocking non-compliant plans.
-- **Vault Agent Injector**: Auto-injects and rotates API keys (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`) in pod memory with zero downtime.
+- **Dedicated GPU Pool (NVIDIA L4 / T4)**: Autoscaling GPU nodes for local model inference and embedding processing.
+- **Preemptible Spot Pool**: Cuts compute costs by ~70% for background batch indexing workloads.
+- **Node Auto-Provisioning (NAP)**: Non-production environments scale idle node pools to **0 nodes** overnight and on weekends, achieving **up to 90% cloud cost reduction**.
 
 ---
 
@@ -140,7 +153,7 @@ To onboard any new custom AI agent (e.g. `finance-agent`), simply add **3 files*
 
 <div align="center">
 
-### 💡 Phase 1 Complete | Ready for Production Deployment
+### 💡 Phase 1.5 Hardened & Production Ready
 
 *Engineered with ❤️ for Next-Gen Enterprise AI Engineering*
 
