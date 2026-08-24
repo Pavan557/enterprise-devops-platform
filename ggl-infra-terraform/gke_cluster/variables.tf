@@ -29,6 +29,12 @@ variable "subnetwork_name" {
   description = "VPC Subnetwork name or resource path"
 }
 
+variable "node_locations" {
+  type        = list(string)
+  description = "Explicit list of GKE worker node availability zones for multi-zone HA"
+  default     = ["us-central1-a", "us-central1-b", "us-central1-c"]
+}
+
 variable "cluster_ipv4_cidr_block" {
   type        = string
   description = "GKE Pod IPv4 CIDR block allocation"

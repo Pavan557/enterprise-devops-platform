@@ -6,6 +6,13 @@ db_instance_name = "ggl-staging-ai-vector-db"
 namespace_name   = "staging-apps"
 domain_name      = "staging-ai.internal.ggl.cloud"
 
+# Multi-AZ Node Distribution Across Availability Zones
+node_locations = [
+  "us-central1-a",
+  "us-central1-b",
+  "us-central1-c"
+]
+
 # Network & VPC Subnet CIDR Specifications
 network_name             = "projects/ggl-devops-staging/global/networks/ggl-vpc-staging"
 subnetwork_name          = "projects/ggl-devops-staging/regions/us-central1/subnetworks/ggl-subnet-gke-staging"

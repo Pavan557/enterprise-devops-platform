@@ -43,10 +43,11 @@ resource "google_project_iam_member" "node_metadata" {
   member  = "serviceAccount:${google_service_account.gke_node_sa.email}"
 }
 
-# 2. GKE Cluster Control Plane (Hardened)
+# 2. GKE Regional Control Plane & Multi-Zone Node Distribution
 resource "google_container_cluster" "primary" {
-  name     = var.cluster_name
-  location = var.region
+  name           = var.cluster_name
+  location       = var.region
+  node_locations = var.node_locations # Replicates worker nodes across us-central1-a, us-central1-b, us-central1-c
 
   remove_default_node_pool = true
   initial_node_count       = 1
@@ -97,12 +98,13 @@ resource "google_container_cluster" "primary" {
   deletion_protection = var.environment == "prod" ? true : false
 }
 
-# 3. Parameterized Baseline CPU Node Pool (Hardened)
+# 3. Parameterized Multi-Zone Baseline CPU Node Pool
 resource "google_container_node_pool" "cpu_pool" {
-  name       = var.cpu_node_pool.name
-  location   = var.region
-  cluster    = google_container_cluster.primary.name
-  node_count = var.cpu_node_pool.min_nodes
+  name           = var.cpu_node_pool.name
+  location       = var.region
+  node_locations = var.node_locations
+  cluster        = google_container_cluster.primary.name
+  node_count     = var.cpu_node_pool.min_nodes
 
   autoscaling {
     min_node_count = var.cpu_node_pool.min_nodes
@@ -141,12 +143,13 @@ resource "google_container_node_pool" "cpu_pool" {
   }
 }
 
-# 4. Parameterized Dedicated GPU Node Pool (Hardened)
+# 4. Parameterized Multi-Zone Dedicated GPU Node Pool
 resource "google_container_node_pool" "gpu_pool" {
-  name       = var.gpu_node_pool.name
-  location   = var.region
-  cluster    = google_container_cluster.primary.name
-  node_count = var.gpu_node_pool.min_nodes
+  name           = var.gpu_node_pool.name
+  location       = var.region
+  node_locations = var.node_locations
+  cluster        = google_container_cluster.primary.name
+  node_count     = var.gpu_node_pool.min_nodes
 
   autoscaling {
     min_node_count = var.gpu_node_pool.min_nodes
@@ -194,12 +197,13 @@ resource "google_container_node_pool" "gpu_pool" {
   depends_on = [google_container_cluster.primary]
 }
 
-# 5. Parameterized Spot Node Pool (Hardened)
+# 5. Parameterized Multi-Zone Spot Node Pool
 resource "google_container_node_pool" "spot_pool" {
-  name       = var.spot_node_pool.name
-  location   = var.region
-  cluster    = google_container_cluster.primary.name
-  node_count = var.spot_node_pool.min_nodes
+  name           = var.spot_node_pool.name
+  location       = var.region
+  node_locations = var.node_locations
+  cluster        = google_container_cluster.primary.name
+  node_count     = var.spot_node_pool.min_nodes
 
   autoscaling {
     min_node_count = var.spot_node_pool.min_nodes

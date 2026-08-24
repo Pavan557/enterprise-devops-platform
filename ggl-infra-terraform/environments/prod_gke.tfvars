@@ -1,10 +1,17 @@
-# Production Infrastructure & GKE Cluster Terraform Variablesgit 
+# Production Infrastructure & GKE Cluster Terraform Variables
 project_id       = "ggl-devops-prod"
 region           = "us-central1"
 cluster_name     = "ggl-prod-genai-gke-cluster"
 db_instance_name = "ggl-prod-ai-vector-db"
 namespace_name   = "prod-apps"
 domain_name      = "ai.internal.ggl.cloud"
+
+# Multi-AZ Node Distribution Across 3 Availability Zones
+node_locations = [
+  "us-central1-a",
+  "us-central1-b",
+  "us-central1-c"
+]
 
 # Network & VPC Subnet CIDR Specifications
 network_name             = "projects/ggl-devops-prod/global/networks/ggl-vpc-main"
