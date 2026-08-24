@@ -1,0 +1,62 @@
+name: Enterprise Platform Lint & Policy Governance CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  terraform-lint:
+    name: Terraform Format & Lint Validation
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v3
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v2
+        with:
+          terraform_version: 1.5.7
+
+      - name: Terraform Format Check
+        run: |
+          cd ggl-infra-terraform
+          terraform fmt -check -recursive
+
+  helm-lint:
+    name: Helm Chart Lint & Syntax Check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v3
+
+      - name: Setup Helm
+        uses: azure/setup-helm@v3
+        with:
+          version: v3.12.0
+
+      - name: Lint Standard Microservice App Chart
+        run: |
+          helm lint ggl-deployments-helm/charts/standard-microservice-app
+
+      - name: Lint Spark StatefulSet Chart
+        run: |
+          helm lint ggl-deployments-helm/charts/spark-statefulset-workload
+
+  opa-policy-check:
+    name: OPA Policy-as-Code Governance
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v3
+
+      - name: Setup Conftest (OPA Engine)
+        run: |
+          wget https://github.com/open-policy-agent/conftest/releases/download/v0.45.0/conftest_0.45.0_Linux_x86_64.tar.gz
+          tar xzf conftest_0.45.0_Linux_x86_64.tar.gz
+          sudo mv conftest /usr/local/bin/
+
+      - name: Validate Rego Policies Syntax
+        run: |
+          conftest verify --policy ggl-pipelines-cicd/.harness/opa-policies

@@ -8,6 +8,12 @@ variable "region" {
   description = "GCP Region for GKE cluster"
 }
 
+variable "environment" {
+  type        = string
+  description = "Environment name (prod or staging)"
+  default     = "prod"
+}
+
 variable "cluster_name" {
   type        = string
   description = "GKE Cluster Name"

@@ -36,6 +36,7 @@ features:
   enableCloudSQLClient: true
   enableRedisConnector: true
   enableSentry: true
+  enableMigrationJob: true
 
 resources:
   requests:

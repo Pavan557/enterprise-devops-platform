@@ -19,32 +19,46 @@ spec:
         checksum/config: {{ include (print $.Template.BasePath "/_helpers.tpl") . | sha256sum }}
     spec:
       serviceAccountName: {{ .Values.serviceAccount.name | default (printf "k8s-sa-%s" .Release.Name) }}
+      
+      # Restricted Pod Security Standards
       securityContext:
         runAsNonRoot: true
         runAsUser: 10001
-      
-      # High Availability Multi-AZ Pod Anti-Affinity
-      affinity:
-        podAntiAffinity:
-          preferredDuringSchedulingIgnoredDuringExecution:
-            - weight: 100
-              podAffinityTerm:
-                labelSelector:
-                  matchExpressions:
-                    - key: app.kubernetes.io/name
-                      operator: In
-                      values:
-                        - {{ include "platform-base-library.name" . }}
-                topologyKey: "topology.kubernetes.io/zone"
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+
+      # Topology Spread Constraints Across Availability Zones
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: "topology.kubernetes.io/zone"
+          whenUnsatisfiable: DoNotSchedule
+          labelSelector:
+            matchLabels:
+              {{- include "platform-base-library.selectorLabels" . | nindent 14 }}
 
       containers:
         - name: {{ .Chart.Name }}
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
           imagePullPolicy: {{ .Values.image.pullPolicy | default "IfNotPresent" }}
+          
+          # Container Level SecurityContext
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          
           ports:
             - name: http
               containerPort: {{ .Values.service.port | default 8080 }}
               protocol: TCP
+          
+          volumeMounts:
+            - name: tmp-volume
+              mountPath: /tmp
+
           resources:
             requests:
               cpu: {{ .Values.resources.requests.cpu | default "250m" }}
@@ -52,6 +66,7 @@ spec:
             limits:
               cpu: {{ .Values.resources.limits.cpu | default "1000m" }}
               memory: {{ .Values.resources.limits.memory | default "2Gi" }}
+          
           livenessProbe:
             httpGet:
               path: /actuator/health/liveness
@@ -64,4 +79,8 @@ spec:
               port: http
             initialDelaySeconds: 15
             periodSeconds: 5
+
+      volumes:
+        - name: tmp-volume
+          emptyDir: {}
 {{- end -}}

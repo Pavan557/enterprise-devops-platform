@@ -1,0 +1,14 @@
+# Global Repository Ownership Rules
+
+# Infrastructure Code (Terraform)
+/ggl-infra-terraform/                 @pavan-chinthaginjala/platform-infra-leads
+
+# Deployment Specifications (Helm Charts & Values)
+/ggl-deployments-helm/                @pavan-chinthaginjala/app-deployment-leads
+
+# Pipeline Orchestrations & Security Policies (Harness & OPA)
+/ggl-pipelines-cicd/                  @pavan-chinthaginjala/devops-pipeline-leads
+
+# Documentation & Architecture Decision Records
+/docs/                                @pavan-chinthaginjala/platform-architects
+/README.md                            @pavan-chinthaginjala/platform-architects

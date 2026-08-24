@@ -5,6 +5,10 @@ terraform {
       source  = "hashicorp/google"
       version = "~> 5.0"
     }
+    vault = {
+      source  = "hashicorp/vault"
+      version = "~> 3.20"
+    }
   }
 }
 
@@ -13,7 +17,33 @@ provider "google" {
   region  = var.region
 }
 
-# 1. GKE Cluster Control Plane (Parameterized via tfvars)
+# 1. Dedicated Minimal GCP Service Account for GKE Nodes (CIS Benchmark Compliance)
+resource "google_service_account" "gke_node_sa" {
+  account_id   = "gke-node-sa"
+  display_name = "Dedicated Minimal GKE Node Service Account"
+  description  = "Least-privilege Service Account attached to GKE node pools, replacing default compute SA"
+}
+
+# Minimal IAM Role Bindings for GKE Node SA
+resource "google_project_iam_member" "node_logging" {
+  project = var.project_id
+  role    = "roles/logging.logWriter"
+  member  = "serviceAccount:${google_service_account.gke_node_sa.email}"
+}
+
+resource "google_project_iam_member" "node_monitoring" {
+  project = var.project_id
+  role    = "roles/monitoring.metricWriter"
+  member  = "serviceAccount:${google_service_account.gke_node_sa.email}"
+}
+
+resource "google_project_iam_member" "node_metadata" {
+  project = var.project_id
+  role    = "roles/stackdriver.resourceMetadata.writer"
+  member  = "serviceAccount:${google_service_account.gke_node_sa.email}"
+}
+
+# 2. GKE Cluster Control Plane (Hardened)
 resource "google_container_cluster" "primary" {
   name     = var.cluster_name
   location = var.region
@@ -29,10 +59,13 @@ resource "google_container_cluster" "primary" {
     services_ipv4_cidr_block = var.services_ipv4_cidr_block
   }
 
-  # Enable GKE Workload Identity
+  # Enable GKE Workload Identity & Metadata Concealment
   workload_identity_config {
     workload_pool = "${var.project_id}.svc.id.goog"
   }
+
+  # Hardened Security Controls
+  enable_shielded_nodes = true
 
   # Node Auto-Provisioning (NAP) configuration
   cluster_autoscaling {
@@ -41,9 +74,11 @@ resource "google_container_cluster" "primary" {
     dynamic "auto_provisioning_defaults" {
       for_each = var.enable_nap ? [1] : []
       content {
-        service_account = "default"
+        service_account = google_service_account.gke_node_sa.email
         oauth_scopes = [
-          "https://www.googleapis.com/auth/cloud-platform"
+          "https://www.googleapis.com/auth/logging.write",
+          "https://www.googleapis.com/auth/monitoring",
+          "https://www.googleapis.com/auth/devstorage.read_only"
         ]
       }
     }
@@ -59,10 +94,10 @@ resource "google_container_cluster" "primary" {
     master_ipv4_cidr_block  = var.master_ipv4_cidr_block
   }
 
-  deletion_protection = false
+  deletion_protection = var.environment == "prod" ? true : false
 }
 
-# 2. Parameterized Baseline CPU Node Pool
+# 3. Parameterized Baseline CPU Node Pool (Hardened)
 resource "google_container_node_pool" "cpu_pool" {
   name       = var.cpu_node_pool.name
   location   = var.region
@@ -75,14 +110,29 @@ resource "google_container_node_pool" "cpu_pool" {
   }
 
   node_config {
-    preemptible  = false
-    machine_type = var.cpu_node_pool.machine_type
-    disk_size_gb = 100
-    disk_type    = "pd-ssd"
+    preemptible     = false
+    machine_type    = var.cpu_node_pool.machine_type
+    disk_size_gb    = 100
+    disk_type       = "pd-ssd"
+    service_account = google_service_account.gke_node_sa.email
 
+    # Scoped Minimal OAuth Scopes (cloud-platform scope REMOVED)
     oauth_scopes = [
-      "https://www.googleapis.com/auth/cloud-platform"
+      "https://www.googleapis.com/auth/logging.write",
+      "https://www.googleapis.com/auth/monitoring",
+      "https://www.googleapis.com/auth/devstorage.read_only"
     ]
+
+    # Enforce Workload Identity Metadata Concealment (Blocks Legacy Compute Metadata)
+    workload_metadata_config {
+      mode = "GKE_METADATA"
+    }
+
+    # Shielded Instance Configuration
+    shielded_instance_config {
+      enable_secure_boot          = true
+      enable_integrity_monitoring = true
+    }
 
     labels = {
       "cloud.google.com/gke-nodepool" = var.cpu_node_pool.name
@@ -91,7 +141,7 @@ resource "google_container_node_pool" "cpu_pool" {
   }
 }
 
-# 3. Parameterized Dedicated GPU Node Pool (Local LLM / Embedding Inference)
+# 4. Parameterized Dedicated GPU Node Pool (Hardened)
 resource "google_container_node_pool" "gpu_pool" {
   name       = var.gpu_node_pool.name
   location   = var.region
@@ -104,9 +154,10 @@ resource "google_container_node_pool" "gpu_pool" {
   }
 
   node_config {
-    machine_type = var.gpu_node_pool.machine_type
-    disk_size_gb = 200
-    disk_type    = "pd-ssd"
+    machine_type    = var.gpu_node_pool.machine_type
+    disk_size_gb    = 200
+    disk_type       = "pd-ssd"
+    service_account = google_service_account.gke_node_sa.email
 
     guest_accelerator {
       type  = var.gpu_node_pool.gpu_type
@@ -114,8 +165,19 @@ resource "google_container_node_pool" "gpu_pool" {
     }
 
     oauth_scopes = [
-      "https://www.googleapis.com/auth/cloud-platform"
+      "https://www.googleapis.com/auth/logging.write",
+      "https://www.googleapis.com/auth/monitoring",
+      "https://www.googleapis.com/auth/devstorage.read_only"
     ]
+
+    workload_metadata_config {
+      mode = "GKE_METADATA"
+    }
+
+    shielded_instance_config {
+      enable_secure_boot          = true
+      enable_integrity_monitoring = true
+    }
 
     labels = {
       "cloud.google.com/gke-nodepool" = var.gpu_node_pool.name
@@ -132,7 +194,7 @@ resource "google_container_node_pool" "gpu_pool" {
   depends_on = [google_container_cluster.primary]
 }
 
-# 4. Parameterized Spot Node Pool (Preemptible Spark Batch Vector Indexer)
+# 5. Parameterized Spot Node Pool (Hardened)
 resource "google_container_node_pool" "spot_pool" {
   name       = var.spot_node_pool.name
   location   = var.region
@@ -145,14 +207,26 @@ resource "google_container_node_pool" "spot_pool" {
   }
 
   node_config {
-    spot         = true
-    machine_type = var.spot_node_pool.machine_type
-    disk_size_gb = 150
-    disk_type    = "pd-balanced"
+    spot            = true
+    machine_type    = var.spot_node_pool.machine_type
+    disk_size_gb    = 150
+    disk_type       = "pd-balanced"
+    service_account = google_service_account.gke_node_sa.email
 
     oauth_scopes = [
-      "https://www.googleapis.com/auth/cloud-platform"
+      "https://www.googleapis.com/auth/logging.write",
+      "https://www.googleapis.com/auth/monitoring",
+      "https://www.googleapis.com/auth/devstorage.read_only"
     ]
+
+    workload_metadata_config {
+      mode = "GKE_METADATA"
+    }
+
+    shielded_instance_config {
+      enable_secure_boot          = true
+      enable_integrity_monitoring = true
+    }
 
     labels = {
       "cloud.google.com/gke-nodepool" = var.spot_node_pool.name

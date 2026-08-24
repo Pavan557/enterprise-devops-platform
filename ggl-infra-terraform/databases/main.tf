@@ -43,18 +43,3 @@ module "analytics_db" {
   environment = var.environment
   tier        = var.analytics_tier
 }
-
-# Execute DDL Migration scripts (pgvector extensions & HNSW indexes)
-resource "null_resource" "db_migrations" {
-  triggers = {
-    sql_hash = filemd5("${path.module}/ddl_scripts/ai_vector_schema.sql")
-  }
-
-  provisioner "local-exec" {
-    command = <<EOT
-      echo "Executing AI Vector DDL migration against Vector Cloud SQL instance (${module.vector_db.instance_name})..."
-    EOT
-  }
-
-  depends_on = [module.vector_db]
-}

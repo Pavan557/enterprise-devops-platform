@@ -81,7 +81,7 @@ resource "google_sql_database_instance" "vector" {
     }
   }
 
-  deletion_protection = false
+  deletion_protection = var.environment == "prod" ? true : false
 }
 
 # Provision Vector Database

@@ -73,7 +73,7 @@ resource "google_sql_database_instance" "analytics" {
     }
   }
 
-  deletion_protection = false
+  deletion_protection = var.environment == "prod" ? true : false
 }
 
 # Provision Analytics Database
