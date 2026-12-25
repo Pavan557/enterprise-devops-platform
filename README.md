@@ -144,28 +144,18 @@ Detailed technical decision logs are documented in `docs/adr/`:
 
 ```mermaid
 flowchart TB
-    %% Entry & Edge Layer
     USER(["End User / Client"])
     DNS["Cloud DNS<br/>app-a-dev.company.com"]
     LB["GCP External / Internal<br/>Application Load Balancer"]
     ING["GKE NGINX Ingress Controller<br/>Host + URL Path Routing"]
 
-    USER --> DNS
-    DNS -->|"Resolves to LB IP"| LB
-    LB --> ING
-
-    %% Application Runtime
     subgraph GKE["GKE Cluster - Development"]
-        direction TB
-
         subgraph NS["Namespace: app-a-dev"]
-            direction TB
-            NGINX["NGINX Routing Rules"]
-
             SVC1["Kubernetes Service<br/>frontend-service"]
             SVC2["Kubernetes Service<br/>backend-service"]
             SVC3["Kubernetes Service<br/>worker-service"]
 
+            NGINX["NGINX Routing Rules"]
             FE["Frontend Pods"]
             BE["Backend API Pods"]
             WK["Worker Pods"]
@@ -180,7 +170,6 @@ flowchart TB
         end
 
         subgraph DATA["Application Data Services"]
-            direction LR
             MYSQL[("MySQL")]
             PG[("PostgreSQL")]
             REDIS[("Redis Cache")]
@@ -196,16 +185,16 @@ flowchart TB
         WK --> PG
     end
 
+    USER --> DNS
+    DNS -->|"Resolves to LB IP"| LB
+    LB --> ING
     ING --> NGINX
 
-    %% Secrets & Identity
     subgraph SECURITY["Secrets and Identity"]
-        direction TB
         VAULT["HashiCorp Vault"]
         SECRET["Secrets / DB Credentials / JSON Config"]
         WI["GKE Workload Identity"]
         IAM["GCP IAM / Service Accounts"]
-
         VAULT --> SECRET
         WI --> IAM
     end
@@ -217,15 +206,12 @@ flowchart TB
     WI -.-> WK
     IAM -.->|"Authorized GCP APIs"| BE
 
-    %% Observability
     subgraph OBS["Observability - Cross-Cutting"]
-        direction TB
         OTEL["OpenTelemetry Collector"]
         LOG["Logs / Metrics / Traces"]
         PROM["Prometheus / Grafana"]
         SENTRY["Sentry"]
         ALERT["Alerting / Incident Management"]
-
         OTEL --> LOG
         LOG --> PROM
         LOG --> SENTRY
@@ -237,12 +223,12 @@ flowchart TB
     BE -.-> OTEL
     WK -.-> OTEL
     ING -.-> OTEL
+
     MYSQL -.-> OTEL
     PG -.-> OTEL
     REDIS -.-> OTEL
     KAFKA -.-> OTEL
 
-    %% Return Path
     FE -.->|"HTTP Response"| ING
     BE -.->|"HTTP Response"| ING
     ING -.->|"Response via LB"| USER
