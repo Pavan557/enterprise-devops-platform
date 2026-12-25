@@ -160,11 +160,9 @@ flowchart TB
     subgraph SECURITY["Secrets and Identity"]
         direction TB
         VAULT["HashiCorp Vault"]
-        SECRET["Secrets / DB Credentials / JSON Config"]
         WI["GKE Workload Identity"]
         IAM["GCP IAM / Service Accounts"]
 
-        VAULT --> SECRET
         WI --> IAM
     end
 
@@ -174,6 +172,7 @@ flowchart TB
         subgraph NS["Namespace: app-a-dev"]
             direction TB
             NGINX["NGINX Routing Rules"]
+            K8S_CFG["K8s Secrets and ConfigMaps<br/>(DB Credentials / JSON Config)"]
 
             subgraph SVCS["Kubernetes Services"]
                 direction LR
@@ -194,6 +193,10 @@ flowchart TB
             SVC2 --> BE
             SVC3 --> WK
             FE --> BE
+
+            K8S_CFG -.->|"Helm mount"| FE
+            K8S_CFG -.->|"Helm mount"| BE
+            K8S_CFG -.->|"Helm mount"| WK
         end
 
         subgraph DATA["Application Data Services"]
@@ -228,7 +231,7 @@ flowchart TB
     end
 
     EDGE <-->|"HTTP Request / Response"| GKE
-    SECURITY -.->|"Credentials and config: FE, BE, WK<br/>WI tokens: BE, WK · GCP APIs: BE"| GKE
+    SECURITY -.->|"Vault mounted into namespace<br/>K8s Secrets and ConfigMaps<br/>WI tokens: BE, WK · GCP APIs: BE"| GKE
     GKE -.->|"Logs, Metrics and Traces<br/>(Ingress, Pods and Data Services)"| OBS
 ```
 
