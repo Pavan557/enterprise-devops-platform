@@ -70,7 +70,9 @@ enterprise-devops-platform/
 │   └── workflows/
 │       └── lint-and-validate.yml                 # Automated Terraform fmt, Helm lint & OPA CI
 │
-├── docs/                                         # Architecture Decision Records (ADRs)
+├── docs/                                         # Architecture Design & Decision Records (ADRs)
+│   ├── architecture/
+│   │   └── enterprise-devops-platform-architecture.md
 │   └── adr/
 │       ├── 001-decoupled-domain-monorepo.md
 │       ├── 002-harness-iacm-over-direct-ci.md
@@ -124,8 +126,12 @@ enterprise-devops-platform/
 
 ---
 
-## 📚 Architecture Decision Records (ADRs)
+## 📚 Architecture Design & Decision Records (ADRs)
 
+### Target Platform Architecture
+- 📄 [Enterprise DevOps Platform — Architecture Design](docs/architecture/enterprise-devops-platform-architecture.md)
+
+### Architecture Decision Records (ADRs)
 Detailed technical decision logs are documented in `docs/adr/`:
 - 📄 [001: Decoupled Domain Monorepo Architecture](file:///Users/pavan/Desktop/devops/docs/adr/001-decoupled-domain-monorepo.md)
 - 📄 [002: Harness IACM & Policy Governance over Direct CI](file:///Users/pavan/Desktop/devops/docs/adr/002-harness-iacm-over-direct-ci.md)
