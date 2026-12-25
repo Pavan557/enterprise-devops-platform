@@ -144,17 +144,15 @@ Detailed technical decision logs are documented in `docs/adr/`:
 
 ```mermaid
 flowchart TB
-    subgraph EDGE["External Traffic & Ingress"]
+    subgraph EDGE["Traffic Entry & Internal Ingress"]
         direction LR
         USER(["End User / Client"])
         DNS["Cloud DNS<br/>app-a-dev.company.com"]
-        LB["GCP External / Internal<br/>Application Load Balancer"]
-        ING["GKE NGINX Ingress Controller<br/>Host + URL Path Routing"]
+        ING["GCP Internal Load Balancer<br/>(GKE NGINX Ingress Controller)<br/>Host + URL Path Routing"]
 
         USER --> DNS
-        DNS -->|"Resolves to LB IP"| LB
-        LB <-->|"Request / Response"| ING
-        USER <-.->|"Response via LB"| LB
+        DNS -->|"GCP DNS IP attached<br/>to Internal LB"| ING
+        USER <-.->|"Response via Internal LB"| ING
     end
 
     subgraph SECURITY["Secrets and Identity"]
