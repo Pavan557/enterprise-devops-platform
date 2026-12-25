@@ -144,18 +144,44 @@ Detailed technical decision logs are documented in `docs/adr/`:
 
 ```mermaid
 flowchart TB
-    USER(["End User / Client"])
-    DNS["Cloud DNS<br/>app-a-dev.company.com"]
-    LB["GCP External / Internal<br/>Application Load Balancer"]
-    ING["GKE NGINX Ingress Controller<br/>Host + URL Path Routing"]
+    subgraph EDGE["External Traffic & Ingress"]
+        direction LR
+        USER(["End User / Client"])
+        DNS["Cloud DNS<br/>app-a-dev.company.com"]
+        LB["GCP External / Internal<br/>Application Load Balancer"]
+        ING["GKE NGINX Ingress Controller<br/>Host + URL Path Routing"]
+
+        USER --> DNS
+        DNS -->|"Resolves to LB IP"| LB
+        LB <-->|"Request / Response"| ING
+        USER <-.->|"Response via LB"| LB
+    end
+
+    subgraph SECURITY["Secrets and Identity"]
+        direction TB
+        VAULT["HashiCorp Vault"]
+        SECRET["Secrets / DB Credentials / JSON Config"]
+        WI["GKE Workload Identity"]
+        IAM["GCP IAM / Service Accounts"]
+
+        VAULT --> SECRET
+        WI --> IAM
+    end
 
     subgraph GKE["GKE Cluster - Development"]
-        subgraph NS["Namespace: app-a-dev"]
-            SVC1["Kubernetes Service<br/>frontend-service"]
-            SVC2["Kubernetes Service<br/>backend-service"]
-            SVC3["Kubernetes Service<br/>worker-service"]
+        direction TB
 
+        subgraph NS["Namespace: app-a-dev"]
+            direction TB
             NGINX["NGINX Routing Rules"]
+
+            subgraph SVCS["Kubernetes Services"]
+                direction LR
+                SVC1["frontend-service"]
+                SVC2["backend-service"]
+                SVC3["worker-service"]
+            end
+
             FE["Frontend Pods"]
             BE["Backend API Pods"]
             WK["Worker Pods"]
@@ -167,51 +193,33 @@ flowchart TB
             SVC1 --> FE
             SVC2 --> BE
             SVC3 --> WK
+            FE --> BE
         end
 
         subgraph DATA["Application Data Services"]
+            direction LR
             MYSQL[("MySQL")]
             PG[("PostgreSQL")]
             REDIS[("Redis Cache")]
             KAFKA[("Kafka / Messaging")]
         end
 
-        FE --> BE
         BE --> MYSQL
         BE --> PG
         BE --> REDIS
         BE --> KAFKA
-        WK --> KAFKA
         WK --> PG
+        WK --> KAFKA
     end
-
-    USER --> DNS
-    DNS -->|"Resolves to LB IP"| LB
-    LB --> ING
-    ING --> NGINX
-
-    subgraph SECURITY["Secrets and Identity"]
-        VAULT["HashiCorp Vault"]
-        SECRET["Secrets / DB Credentials / JSON Config"]
-        WI["GKE Workload Identity"]
-        IAM["GCP IAM / Service Accounts"]
-        VAULT --> SECRET
-        WI --> IAM
-    end
-
-    SECRET -.->|"Credentials and configuration"| FE
-    SECRET -.-> BE
-    SECRET -.-> WK
-    WI -.->|"Short-lived identity tokens"| BE
-    WI -.-> WK
-    IAM -.->|"Authorized GCP APIs"| BE
 
     subgraph OBS["Observability - Cross-Cutting"]
+        direction TB
         OTEL["OpenTelemetry Collector"]
         LOG["Logs / Metrics / Traces"]
         PROM["Prometheus / Grafana"]
         SENTRY["Sentry"]
         ALERT["Alerting / Incident Management"]
+
         OTEL --> LOG
         LOG --> PROM
         LOG --> SENTRY
@@ -219,19 +227,9 @@ flowchart TB
         SENTRY --> ALERT
     end
 
-    FE -.-> OTEL
-    BE -.-> OTEL
-    WK -.-> OTEL
-    ING -.-> OTEL
-
-    MYSQL -.-> OTEL
-    PG -.-> OTEL
-    REDIS -.-> OTEL
-    KAFKA -.-> OTEL
-
-    FE -.->|"HTTP Response"| ING
-    BE -.->|"HTTP Response"| ING
-    ING -.->|"Response via LB"| USER
+    EDGE <-->|"HTTP Request / Response"| GKE
+    SECURITY -.->|"Credentials and config: FE, BE, WK<br/>WI tokens: BE, WK · GCP APIs: BE"| GKE
+    GKE -.->|"Logs, Metrics and Traces<br/>(Ingress, Pods and Data Services)"| OBS
 ```
 
 ---
